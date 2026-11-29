@@ -42,7 +42,8 @@ export function mountRecords(root, { store, api, viewer }, renderContent, handle
   const memory = {};
   function render(force = false) {
     if (!active) return;
-    if (!force && (busy || root.contains(document.activeElement) && document.activeElement.matches("input, select, textarea"))) {
+    const focusedInput = document.activeElement?.closest("input, select, textarea, [data-records-input]");
+    if (!force && (busy || root.contains(focusedInput))) {
       deferred = true;
       return;
     }
@@ -53,7 +54,7 @@ export function mountRecords(root, { store, api, viewer }, renderContent, handle
   async function execute(operation, input, source) {
     if (busy) return;
     busy = true;
-    const control = source.querySelector("button") ?? source;
+    const control = source.querySelector('[type="submit"], button:not([type])') ?? source;
     control.disabled = true;
     try {
       const custom = handlers[operation];

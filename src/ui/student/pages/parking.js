@@ -1,4 +1,5 @@
 import { badge, pageHeader, escapeHtml as e } from "../../shared/components.js";
+import { filterPicker } from "../../shared/filter-picker.js";
 import { timeLabel } from "../../shared/records.js";
 import { vehiclePhoto, vehiclePhotoCredits } from "../../shared/vehicle-photo.js";
 import { findAlternativeHubs, getHubStatus } from "../../../modules/hub-identity/hub-service.js";
@@ -106,7 +107,9 @@ export function mount(root, { store, api, viewer, query }) {
   }
   function bookingList(state) {
     const bookings = state.parkingReservations.filter(booking => filter === "All" || booking.status === filter);
-    return `<section class="card parking-form"><div class="parking-section-heading"><h2>My bookings</h2><label class="field"><span>Status</span><select name="filter">${["All", "Confirmed", "Checked In", "Completed", "Cancelled", "Expired"].map(status => `<option ${filter === status ? "selected" : ""}>${status}</option>`).join("")}</select></label></div>
+    const statusFilter = filterPicker({ name: "filter", label: "Status", value: filter,
+      choices: ["All", "Confirmed", "Checked In", "Completed", "Cancelled", "Expired"].map(status => [status, status]) });
+    return `<section class="card parking-form"><div class="parking-section-heading"><h2>My bookings</h2>${statusFilter}</div>
       ${bookings.length ? `<div class="parking-booking-list">${bookings.map(booking => `<article class="parking-booking"><div><h3>${e(hubName(state, booking.hubId))}</h3><p>${e(vehicleName(state, booking.vehicleId))}</p><p class="records-meta">${e(timeLabel(booking.arrivalTime))} → ${e(timeLabel(booking.departureTime))}</p><small class="parking-reference">${e(booking.reservationId)}</small></div><div class="parking-booking-actions">${badge(booking.status, tone(booking.status))}${action("open", "View ticket", false, `data-id="${e(booking.reservationId)}"`)}</div></article>`).join("")}</div>` : '<div class="parking-empty"><h3>No matching bookings</h3><p>Choose another filter or reserve your next visit.</p></div>'}
     </section>`;
   }
@@ -295,7 +298,7 @@ export function mount(root, { store, api, viewer, query }) {
   }
   const unsubscribe = store.subscribe(async () => {
     if (selectedId) await loadDetails(selectedId);
-    const editing = page.contains(document.activeElement) && document.activeElement.matches("input, select");
+    const editing = page.contains(document.activeElement) && document.activeElement.closest("input, select, .filter-picker");
     if (active && !busy && !editing) render();
   });
   page.addEventListener("click", onClick);

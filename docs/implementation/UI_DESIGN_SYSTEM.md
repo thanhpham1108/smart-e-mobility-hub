@@ -4,8 +4,8 @@ This document is the visual and interaction source of truth for the implementati
 
 ## One app, two role shells
 
-- **Student shell:** one 64 px top bar with brand, Hub/Rental/Parking navigation and a link to the Operator portal. Main content uses the same page heading, action position and card layout on every Student route.
-- **Operator shell:** one 256 px dark slate sidebar on desktop, with Network, Fleet, Incidents, Charging and What-if routes. The top bar shows the current route and a link to the Student portal. The demo bar below it has the clock, +15 min and shared Reset Demo. On narrow screens, use the shell's compact navigation menu.
+- **Student shell:** one 68 px top bar with brand, Hub/Rental/Parking navigation and a link to the Operator portal. Main content uses the same page heading, action position and card layout on every Student route.
+- **Operator shell:** one 256 px white sidebar on desktop, with Network, Fleet, Incidents, Charging and What-if routes. The top bar shows the current route and a link to the Student portal. The demo bar below it has the clock, +15 min and shared Reset Demo. On narrow screens, use the shell's compact navigation menu.
 - **Routing:** hash routes work with the GitHub Pages project URL. A visitor opens directly in the requested portal. The existing role switch links to the other portal. See the [shared implementation contracts](SHARED_CONTRACTS.md).
 - **One state:** Student and Operator views read authorized views of the same PostgreSQL database. Use the Student/Operator link in the header to switch roles.
 
@@ -62,11 +62,11 @@ Use the CSS variables in [tokens.css](../../src/ui/shared/tokens.css). They foll
 | `--color-bg` | `#F8FAFC` | App background |
 | `--color-surface` | `#FFFFFF` | Cards, modal, table background |
 | `--color-text` | `#0F172A` | Main text |
-| `--color-muted` | `#64748B` | Secondary text |
+| `--color-muted` | `#59677C` | Secondary text |
 | `--color-border` | `#E2E8F0` | Dividers, input/card borders |
-| `--color-sidebar` | `#0F172A` | Operator navigation |
+| `--color-control-border` | `#D2DAE3` | Field and secondary button borders |
 
-Use Inter with a system sans-serif fallback. Body text is 16 px with line height about 1.5, secondary text 14 px and compact labels 12 px. Use the existing `pageHeader` styles for page titles and aim for 18–20 px for section headings. Use a spacing scale of 4, 8, 12, 16, 24 and 32 px. Use `--radius-card` for cards and `--radius-control` for fields and buttons. Badges are pill shaped. Use 1 px borders and restrained shadows where needed for separation.
+Use the self-hosted Geist Sans through `--font-ui` for text and controls in both portals. Body text is 16 px with line height about 1.5, secondary text 14 px and compact labels 12 px. Use the existing `pageHeader` styles for page titles and aim for 18–20 px for section headings. Use a spacing scale of 4, 8, 12, 16, 24 and 32 px. Use `--radius-card` for cards and `--radius-control` for fields and buttons. Badges are pill shaped. Use 1 px borders and restrained shadows where needed for separation. Use the shared leaf-and-bolt mark for both portal headers and the favicon.
 
 Status is conveyed by **label and color together**: Available/Completed uses positive green; Reserved/In Use/Charging uses info or charging blue; Waiting/At Risk uses amber; Full/Faulted/Cancelled uses red or neutral as appropriate. Each badge receives a visible text label; a color alone does not carry meaning. The exact domain status string comes from its owner module, while the shared badge maps status to visual tone.
 

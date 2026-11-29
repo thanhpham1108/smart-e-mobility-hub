@@ -1,5 +1,6 @@
 import { findAlternativeHubs, findHubs, getHubStatus, hasCoordinates } from "../../../modules/hub-identity/hub-service.js";
 import { badge, pageHeader } from "../../shared/components.js";
+import { filterPicker } from "../../shared/filter-picker.js";
 import { button, e, input, mountRecords, timeLabel } from "../../shared/records.js";
 import { hubNetworkMap } from "./hub-map.js";
 
@@ -9,24 +10,19 @@ const services = [
 ];
 const vehicleLabels = { ELECTRIC_BICYCLE: "E-bike", ELECTRIC_MOTORCYCLE: "E-scooter", CAR: "Electric car" };
 const radiusOptions = [1, 3, 5, 10, 25];
-const option = (value, label, selected) =>
-  `<option value="${e(value)}" ${selected === value ? "selected" : ""}>${e(label)}</option>`;
 
 function filterForm(hubs, memory) {
   const form = memory.form ?? {};
-  const originOptions = hubs.filter(hasCoordinates).map(hub => option(hub.id, hub.name, form.origin)).join("");
-  const gpsOption = memory.location ? option("current", "Current location", form.origin) : "";
+  const locations = [["", "All locations"]];
+  if (memory.location) locations.push(["current", "Current location"]);
+  locations.push(...hubs.filter(hasCoordinates).map(hub => [hub.id, hub.name]));
   return `<section class="card hub-filters" aria-label="Hub search filters">
     <form class="hub-filter-form" data-operation="hub.search">
       <div class="hub-filter-fields">
         ${input("query", "Hub name or address", `type="search" autocomplete="off" placeholder="e.g. Dĩ An or Metro" value="${e(form.query ?? "")}"`)}
-        <label class="field"><span>Search from</span><select name="origin">
-          ${option("", "All locations", form.origin)}${gpsOption}${originOptions}
-        </select></label>
-        <label class="field"><span>Radius</span><select name="radius">
-          ${option("", "Any distance", form.radius)}
-          ${radiusOptions.map(km => option(String(km), `Within ${km} km`, form.radius)).join("")}
-        </select></label>
+        ${filterPicker({ name: "origin", label: "Search from", value: form.origin, icon: "pin", choices: locations })}
+        ${filterPicker({ name: "radius", label: "Radius", value: form.radius, icon: "radius",
+          choices: [["", "Any distance"], ...radiusOptions.map(km => [String(km), `Within ${km} km`])] })}
       </div>
       <div class="hub-filter-bottom">
         <fieldset class="hub-service-filters"><legend>Require available services</legend>

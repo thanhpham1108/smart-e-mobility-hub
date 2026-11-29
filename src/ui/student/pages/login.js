@@ -6,7 +6,7 @@ export function mount(root, { auth }) {
       <section class="auth-card card">
 
         <div class="auth-brand">
-          <span class="brand-mark" aria-hidden="true">S</span>
+          <span class="brand-mark" aria-hidden="true"></span>
 
           <div>
             <strong>VNU-HCM SmartHub</strong>

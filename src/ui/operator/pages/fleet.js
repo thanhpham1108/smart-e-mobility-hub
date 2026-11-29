@@ -1,4 +1,5 @@
 import { pageHeader, statCard } from "../../shared/components.js";
+import { filterPicker } from "../../shared/filter-picker.js";
 import { vehiclePhoto, vehiclePhotoCredits } from "../../shared/vehicle-photo.js";
 import { e, status, empty, panel, act, select, options, note, history, mountFleetView } from "../fleet-components.js";
 import { isTransferOpen, outstanding, vehicleEligible } from "../../../modules/fleet-incident/service.js";
@@ -14,6 +15,7 @@ export function mountFleet(root, context) {
     const hubName = id => data.hubs.find(h => h.id === id)?.name ?? id;
     const cutoff = Date.parse(data.demoTime) - data.policy.staleMinutes * 60000;
     const openHubs = new Set(data.hubs.filter(hub => hub.status === "Operational").map(hub => hub.id));
+    const sources = data.hubs.filter(hub => openHubs.has(hub.id)).map(hub => [hub.id, hub.name]);
     const ready = data.vehicles.filter(vehicle => openHubs.has(vehicle.currentHubId)
       && vehicleEligible(vehicle) && Date.parse(vehicle.lastUpdated) > cutoff);
     const candidates = ready.filter(vehicle => vehicle.currentHubId === ui.source);
@@ -22,7 +24,7 @@ export function mountFleet(root, context) {
     return `${pageHeader("Operations / Fleet", "Fleet & Redistribution", "Balance vehicle supply, review capacity and track every confirmed arrival.", '<a class="button button--secondary" href="#/operator/network">Inspect network</a>')}
       <div class="fi-stats">${statCard("Ready to move", ready.length, "Available vehicles with fresh readings")}${statCard("Active transfers", data.orders.filter(isTransferOpen).length, "Capacity checked again on arrival", "info")}${statCard("Orders at risk", data.orders.filter(o => o.status === "AtRisk").length, "Resolve the cause before continuing", "warning")}</div>
       <div class="fi-columns">${panel("Plan a transfer", `
-        <form data-action="source" class="fi-inline">${select("source", "Source Hub", options(data.hubs.filter(h => h.status === "Operational"), "id", "name", ui.source))}<button class="button button--secondary">Load vehicles</button></form>
+        <form data-action="source" class="fi-inline">${filterPicker({ name: "source", label: "Source Hub", choices: sources, value: ui.source, icon: "pin" })}<button class="button button--secondary"${sources.length ? "" : " disabled"}>Load vehicles</button></form>
         <form data-action="review" data-draft="transfer-${e(ui.source)}" class="fi-form">
           <input type="hidden" name="sourceHubId" value="${e(ui.source)}">
           ${select("destinationHubId", "Destination Hub", options(data.hubs.filter(h => h.id !== ui.source && h.status === "Operational"), "id", "name", "hcmut"))}

@@ -1,4 +1,5 @@
 import { badge, escapeHtml } from "../../shared/components.js";
+import { filterPicker } from "../../shared/filter-picker.js";
 import {
   chargingCommand, chargingVehicleType, chargingWaitReason, getChargingOverview
 } from "../../../modules/smart-charging/service.js";
@@ -75,12 +76,8 @@ function toolbar(hubs, hubId, pointCount, range) {
   }))] : [];
   return `<div class="charging-panel charging-toolbar" role="group" aria-label="Schedule filters">
     <div class="charging-scope">
-      <label for="charging-hub">Mobility Hub</label>
-      <div class="charging-picker">
-        <select id="charging-hub" data-focus="hub">
-          ${hubs.map(hub => `<option value="${escapeHtml(hub.id)}" ${hub.id === hubId ? "selected" : ""}>${escapeHtml(hub.name)}</option>`).join("")}
-        </select>
-      </div>
+      ${filterPicker({ name: "hub", label: "Mobility Hub", value: hubId, icon: "pin", id: "charging-hub", focus: "hub",
+        choices: hubs.map(hub => [hub.id, hub.name]) })}
     </div>
     ${range ? `<div class="charging-date-controls">
       <label for="charging-date">Date (ICT)</label>
@@ -460,7 +457,7 @@ export function mount(root, { store, api, query }) {
     }
     if (focus) {
       const replacement = [...root.querySelectorAll("[data-focus]")].find(element => element.dataset.focus === focus);
-      (replacement ?? root.querySelector("#charging-session-heading") ?? root.querySelector("#charging-hub"))?.focus({ preventScroll: true });
+      (replacement ?? root.querySelector("#charging-session-heading") ?? root.querySelector("#charging-hub-trigger"))?.focus({ preventScroll: true });
     }
   }
 

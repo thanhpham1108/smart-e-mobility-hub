@@ -5,7 +5,7 @@
 }
 .what-if-page p { margin: 0; }
 .what-if-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.what-if-heading h1 { margin: 0; font-size: 26px; line-height: 1.25; }
+.what-if-heading h1 { margin: 0; font-size: var(--page-title-size); line-height: 1.15; }
 .what-if-heading p { margin-top: 4px; color: var(--color-muted); font-size: 14px; }
 .what-if-nav { display: flex; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--color-border); }
 .what-if-nav button {

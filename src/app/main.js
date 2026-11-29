@@ -1,4 +1,7 @@
 import { createDemoApi } from "./backend.js";
 import { startRouter } from "./router.js";
+import { mountFilterPickers } from "../ui/shared/filter-picker.js";
 
-startRouter(document.querySelector("#app"), createDemoApi);
+const app = document.querySelector("#app");
+mountFilterPickers(app);
+startRouter(app, createDemoApi);

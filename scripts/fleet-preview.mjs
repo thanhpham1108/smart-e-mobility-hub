@@ -28,7 +28,7 @@ const mockClient = `function createClient() { return {
   auth: { async getSession() { return {data:{session:{user:{is_anonymous:true}}}}; } },
   async rpc(name,args) { const response=await fetch('/__local_rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})}); return response.json(); }
 }; }`;
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://127.0.0.1");

@@ -1,7 +1,17 @@
+@font-face {
+  font-family: Geist;
+  src: url("../../assets/fonts/geist-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
+  --font-ui: Geist, system-ui, sans-serif;
+  --page-title-size: clamp(24px, 3vw, 32px);
+  font-family: var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-bg);
   --color-primary: #059669;
   --color-primary-dark: #047857;
   --color-primary-soft: #ecfdf5;
@@ -12,9 +22,10 @@
   --color-bg: #f8fafc;
   --color-surface: #fff;
   --color-text: #0f172a;
-  --color-muted: #64748b;
+  --color-muted: #59677c;
   --color-border: #e2e8f0;
-  --color-sidebar: #0f172a;
-  --radius-card: 14px;
-  --radius-control: 8px;
+  --color-control-border: #d2dae3;
+  --radius-card: 16px;
+  --radius-control: 9px;
+  --shadow-card: 0 1px 2px #0f172a08;
 }
