@@ -76,7 +76,9 @@ export function mount(root, { store, api, viewer, query }) {
         <h2>Your vehicle</h2>
         <div class="parking-vehicle-field">
           ${photo}
-          ${field("vehicleId", "Private electric vehicle", `<select name="vehicleId" required aria-describedby="parking-error-vehicleId">${state.privateVehicles.map(vehicle => `<option value="${e(vehicle.vehicleId)}" ${draft.vehicleId === vehicle.vehicleId ? "selected" : ""}>${e(vehicle.name)} · ${vehicle.batteryLevel}% battery</option>`).join("")}</select>`)}
+          ${filterPicker({ name: "vehicleId", label: "Private electric vehicle", value: draft.vehicleId,
+            icon: "CAR", required: true, error: errors.vehicleId,
+            choices: state.privateVehicles.map(vehicle => [vehicle.vehicleId, `${vehicle.name} · ${vehicle.batteryLevel}% battery`, vehicle.vehicleType]) })}
         </div>
         ${photo ? vehiclePhotoCredits() : ""}
         <div class="parking-actions"><button class="button button--primary" ${busy ? "disabled" : ""} type="submit">${busy ? "Checking…" : "Review availability"}</button></div>

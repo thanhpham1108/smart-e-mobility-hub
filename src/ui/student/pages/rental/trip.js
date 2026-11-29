@@ -1,4 +1,5 @@
-import { actionForm, e, field, panel, select, timeLabel } from "../../../shared/records.js";
+import { actionForm, e, field, panel, timeLabel } from "../../../shared/records.js";
+import { filterPicker } from "../../../shared/filter-picker.js";
 import { facts, heading, hubName, link, missing, rentalUrl, statusBadge } from "./components.js";
 import { hubMap } from "./hub-map.js";
 
@@ -18,14 +19,14 @@ export function trip({ demoTime, hubs, trips, vehicles }, id, memory) {
   const tripId = `<input type="hidden" name="tripId" value="${e(id)}">`;
   const operational = hubs.filter(hub => hub.status === "Operational");
   const returnHub = hubs.find(hub => hub.id === (record.endHubId ?? memory.returnHubId));
-  const hubOptions = '<option value="">Select a Hub</option>' + operational.map(hub =>
-    `<option value="${e(hub.id)}"${hub.id === memory.returnHubId ? " selected" : ""}>${e(hub.name)}</option>`).join("");
+  const hubOptions = [["", "Select a Hub"], ...operational.map(hub => [hub.id, hub.name])];
   const spaces = memory.returnOptions?.spaces ?? [];
-  const spaceOptions = '<option value="">Select a parking slot</option>' +
-    spaces.map(space => `<option value="${e(space.spaceId)}">${e(space.spaceId)}</option>`).join("");
-  const returnForm = actionForm("rental.returnOptions", tripId + select("hubId", "Return Hub", hubOptions), "Check parking slots") +
-    (spaces.length ? actionForm("rental.return", tripId + select("parkingSpaceId",
-      "Parking slot at " + hubName(hubs, memory.returnOptions.hubId), spaceOptions), "Complete return")
+  const spaceOptions = [["", "Select a parking slot"], ...spaces.map(space => [space.spaceId, space.spaceId])];
+  const returnForm = actionForm("rental.returnOptions", tripId + filterPicker({ name: "hubId", label: "Return Hub", icon: "pin",
+    choices: hubOptions, value: memory.returnHubId, required: true }), "Check parking slots") +
+    (spaces.length ? actionForm("rental.return", tripId + filterPicker({ name: "parkingSpaceId",
+      label: "Parking slot at " + hubName(hubs, memory.returnOptions.hubId), icon: "parking",
+      choices: spaceOptions, required: true }), "Complete return")
       : memory.returnOptions ? "<p>No return slots are available at this Hub. Choose another Hub.</p>" : "");
   const report = actionForm("incident.report", tripId + `<input type="hidden" name="vehicleId" value="${e(record.vehicleId)}">` +
     field("description", "Describe the problem", `<textarea name="{{name}}" rows="3" required maxlength="1000">${e(memory.problemDescription)}</textarea>`), "Submit report");

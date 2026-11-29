@@ -36,7 +36,7 @@
 .parking-page .parking-ticket-lookup { margin-top: 20px; }
 @media (max-width: 720px) {
   .parking-page .page-header { flex-wrap: wrap; }
-  .parking-page .parking-visit-fields { grid-template-columns: 1fr; }
+  .parking-page .parking-visit-fields { grid-template-columns: minmax(0, 1fr); }
   .parking-page .parking-booking, .parking-page .parking-lookup { flex-direction: column; align-items: stretch; }
   .parking-page .parking-booking-actions { justify-content: space-between; }
   .parking-page .parking-tabs { gap: 16px; }

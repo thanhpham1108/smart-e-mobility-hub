@@ -1,7 +1,7 @@
 import { pageHeader, statCard } from "../../shared/components.js";
 import { filterPicker } from "../../shared/filter-picker.js";
 import { vehiclePhoto, vehiclePhotoCredits } from "../../shared/vehicle-photo.js";
-import { e, status, empty, panel, act, select, options, note, history, mountFleetView } from "../fleet-components.js";
+import { e, status, empty, panel, act, note, history, mountFleetView } from "../fleet-components.js";
 import { isTransferOpen, outstanding, vehicleEligible } from "../../../modules/fleet-incident/service.js";
 export { mountIncidents } from "./incidents.js";
 
@@ -27,7 +27,8 @@ export function mountFleet(root, context) {
         <form data-action="source" class="fi-inline">${filterPicker({ name: "source", label: "Source Hub", choices: sources, value: ui.source, icon: "pin" })}<button class="button button--secondary"${sources.length ? "" : " disabled"}>Load vehicles</button></form>
         <form data-action="review" data-draft="transfer-${e(ui.source)}" class="fi-form">
           <input type="hidden" name="sourceHubId" value="${e(ui.source)}">
-          ${select("destinationHubId", "Destination Hub", options(data.hubs.filter(h => h.id !== ui.source && h.status === "Operational"), "id", "name", "hcmut"))}
+          ${filterPicker({ name: "destinationHubId", label: "Destination Hub", value: "hcmut", icon: "pin",
+            choices: sources.filter(([id]) => id !== ui.source) })}
           <fieldset><legend>Select vehicles</legend>${candidates.length ? candidates.map(v => `<label class="fi-check fi-vehicle-choice"><input type="checkbox" name="vehicleIds" value="${e(v.vehicleId)}">${vehicleIdentity(v, v.vehicleId, v.batteryLevel + "% battery")}${status(v.condition)}</label>`).join("") : empty("No eligible vehicles", "Choose another source Hub or resolve existing commitments.")}</fieldset>
           <button class="button button--primary" ${candidates.length ? "" : "disabled"}>Review feasibility</button>
         </form>

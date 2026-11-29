@@ -1,7 +1,7 @@
 import { pageHeader, statCard } from "../../shared/components.js";
 import { filterPicker } from "../../shared/filter-picker.js";
 import { toLocalInput, fromLocalInput } from "../../shared/records.js";
-import { e, time, status, empty, panel, act, input, select, options, mountFleetView } from "../fleet-components.js";
+import { e, time, status, empty, panel, act, input, mountFleetView } from "../fleet-components.js";
 import { operationalAlerts } from "../../../modules/fleet-incident/service.js";
 
 export function mount(root, context) {
@@ -16,6 +16,22 @@ export function mount(root, context) {
     const type = ui.telemetryType;
     const observationFilter = filterPicker({ name: "type", label: "Observation type", value: type,
       choices: [["vehicle", "Shared vehicle"], ["point", "Charging point"], ["parking", "Parking occupancy"]] });
+    const observationFields = {
+      vehicle: () => `
+        ${filterPicker({ name: "vehicleId", label: "Shared vehicle", icon: "grid",
+          choices: data.vehicles.map(vehicle => [vehicle.vehicleId, vehicle.name, vehicle.vehicleType]) })}
+        ${input("batteryPercent", "Observed battery (%)", 'type="number" min="0" max="100" value="75" required')}
+        ${filterPicker({ name: "condition", label: "Observed condition", icon: "status",
+          choices: [["OPERATIONAL", "Operational"], ["FAULTED", "Faulted"]] })}
+        ${filterPicker({ name: "observedHubId", label: "Observed location", icon: "pin",
+          choices: [["", "No location observation"], ...data.hubs.map(item => [item.id, item.name])] })}`,
+      point: () => `
+        ${filterPicker({ name: "pointId", label: "Charging point", icon: "bolt", choices: points.map(point => [point.pointId, point.pointId]) })}
+        ${filterPicker({ name: "status", label: "Observed condition", icon: "status",
+          choices: ["Operational", "Maintenance", "Faulty", "Unknown"].map(value => [value, value]) })}`,
+      parking: () => `<input type="hidden" name="hubId" value="${e(hub.id)}">
+        ${input("occupiedCount", `Observed occupied spaces · ${hub.name}`, `type="number" min="0" max="${hub.parkingTotal}" value="${hub.parkingTotal - hub.parkingFree}" required`)}`
+    };
     return `${pageHeader("Operations / Live network", "Network Overview", "A shared view of campus mobility, resource health and operational attention.", '<a class="button button--primary" href="#/operator/fleet">Plan redistribution</a>')}
       <div class="fi-stats fi-stats--four">${statCard("Available vehicles", data.hubs.reduce((n, h) => n + h.vehiclesFree, 0), `Across ${data.hubs.length} Mobility Hubs`)}${statCard("Parking utilization", capacity ? `${Math.round(occupied / capacity * 100)}%` : "—", `${occupied} of ${capacity} spaces occupied · ${pending} awaiting check-in`, "info")}${statCard("Active charging", data.hubs.reduce((n, h) => n + h.chargingActive, 0), `${data.hubs.reduce((n, h) => n + (h.chargingCommitted ?? h.chargingActive), 0)} points assigned or in use`, "info")}${statCard("Hubs to review", new Set(alerts.map(a => a.hubId).filter(Boolean)).size, `${alerts.length} operational alerts`, "warning")}</div>
       <div class="fi-columns fi-network">${panel("Mobility Hub network", `<div class="fi-map">${data.hubs.map(h => `<button type="button" class="fi-hub ${h.id === hub.id ? "is-selected" : ""}" data-action="hub" data-id="${e(h.id)}" aria-pressed="${h.id === hub.id}"><span class="fi-hub-dot" aria-hidden="true"></span><strong>${e(h.name)}</strong><small>${h.vehiclesFree} vehicles · ${h.parkingFree} free spaces</small>${status(h.freshness)}</button>`).join("")}</div><p class="fi-muted">Schematic network · Select a Hub to inspect resources below.</p>`, status(data.hubs.every(h => h.freshness === "Live") ? "Live" : "Stale"))}
@@ -27,7 +43,7 @@ export function mount(root, context) {
         <details><summary>Charging points (${points.length})</summary><div class="fi-resource-grid">${points.map(p => { const allocation = data.chargingAllocations.find(a => a.pointId === p.pointId); const req = data.chargingRequests.find(r => r.requestId === allocation?.requestId); return `<article class="fi-resource"><div class="fi-detail-heading"><strong>${e(p.pointId)}</strong>${status(p.status)}</div><p>${e(p.chargingVehicleType)} · ${req ? e(req.status) : "Unallocated"}</p><small>${p.activeRestrictionIds.length} active restrictions${p.reconciliationHold ? " · Reconciliation hold" : ""}<br>Observed ${time(p.statusObservedAt)}${req ? `<br>Request ${e(req.requestId)}<br>Vehicle ${e(req.vehicleId)}` : ""}</small></article>`; }).join("")}</div><a href="#/operator/charging?hub=${encodeURIComponent(hub.id)}">Open charging workspace →</a></details>`)}
       <div class="fi-columns">${panel("Telemetry simulator", `<p class="fi-muted">Send identified observations using the demo clock. Observations never confirm transfer arrivals or stop charging sessions.</p><form class="fi-inline" data-action="type">${observationFilter}<button class="button button--secondary">Select type</button></form>
         <form class="fi-form" data-action="telemetry" data-draft="telemetry-${type}-${e(hub.id)}"><input type="hidden" name="type" value="${type}">
-        ${type === "vehicle" ? select("vehicleId", "Shared vehicle", options(data.vehicles, "vehicleId", "name")) + input("batteryPercent", "Observed battery (%)", 'type="number" min="0" max="100" value="75" required') + select("condition", "Observed condition", '<option>OPERATIONAL</option><option>FAULTED</option>') + select("observedHubId", "Observed location", '<option value="">No location observation</option>' + options(data.hubs, "id", "name")) : type === "point" ? select("pointId", "Charging point", options(points, "pointId", "pointId")) + select("status", "Observed condition", ["Operational", "Maintenance", "Faulty", "Unknown"].map(v => `<option>${v}</option>`).join("")) : `<input type="hidden" name="hubId" value="${e(hub.id)}">${input("occupiedCount", `Observed occupied spaces · ${hub.name}`, `type="number" min="0" max="${hub.parkingTotal}" value="${hub.parkingTotal - hub.parkingFree}" required`)}`}
+        ${observationFields[type]()}
         ${input("observedAt", "Observed at (ICT)", `type="datetime-local" value="${toLocalInput(data.demoTime)}" required`)}
         ${type !== "parking" ? input("faultKey", "Fault reference (when faulty)", 'value="telemetry-fault" maxlength="80"') + input("description", "Observation note", 'maxlength="1000" placeholder="Optional symptom or field note"') : ""}
         <div class="fi-actions"><button class="button button--primary">Send observation</button>${act("Use current demo time", "clock")}</div><small>One new observation per resource timestamp. Advance the demo clock for subsequent observations.</small></form>

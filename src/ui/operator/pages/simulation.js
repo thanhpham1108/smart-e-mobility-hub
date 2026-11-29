@@ -1,5 +1,6 @@
 import { badge } from "../../shared/components.js";
-import { actionForm, button, e, input, mountRecords, panel, select, timeLabel } from "../../shared/records.js";
+import { filterPicker } from "../../shared/filter-picker.js";
+import { actionForm, button, e, input, mountRecords, panel, timeLabel } from "../../shared/records.js";
 import {
   compareRuns, conditionLabel, conditionSpecs, conditionsOf, defaultDraft,
   metricSpecs, metricValue, scenarioFromDraft
@@ -37,10 +38,6 @@ async function completeRun({ runId, scenario, snapshot }, api, store) {
   } finally {
     await store.refresh();
   }
-}
-
-function option(value, label, selected) {
-  return `<option value="${e(value)}"${value === selected ? " selected" : ""}>${e(label)}</option>`;
 }
 
 function formatMetric(value, unit) {
@@ -82,15 +79,16 @@ function configurePanel(hubs, memory) {
   return panel("Configure scenario", actionForm("what-if.review", `
     <div class="what-if-form-grid">
       ${input("name", "Scenario name", `required maxlength="90" placeholder="e.g. Morning surge" value="${e(draft.name)}"`)}
-      ${select("hubId", "Affected Hub", hubs.map(hub => option(hub.id, hub.name, draft.hubId)).join(""))}
+      ${filterPicker({ name: "hubId", label: "Affected Hub", icon: "pin", value: draft.hubId, required: true,
+        choices: hubs.map(hub => [hub.id, hub.name]) })}
       ${input("horizonMinutes", "Duration (minutes)", `type="number" required min="15" max="1440" value="${e(draft.horizonMinutes)}"`)}
     </div>
     <fieldset class="what-if-form-group">
       <legend>Hypothetical conditions</legend>
       <p class="records-meta">Combine conditions for this Hub. Use 0 to leave a quantity out.</p>
       <div class="what-if-form-grid">${fields}
-        ${select("chargingType", "Charging vehicle type", option("MOTORCYCLE", "Motorcycle", draft.chargingType)
-          + option("CAR", "Car", draft.chargingType))}
+        ${filterPicker({ name: "chargingType", label: "Charging vehicle type", icon: "grid", value: draft.chargingType, required: true,
+          choices: [["MOTORCYCLE", "Motorcycle", "ELECTRIC_MOTORCYCLE"], ["CAR", "Car", "CAR"]] })}
       </div>
       <div class="what-if-toggles">${toggles}</div>
     </fieldset>
@@ -184,17 +182,18 @@ function comparisonPanel(completed, scenarios, hubName, memory) {
   if (!completed.length) return panel("Compare runs", '<p class="what-if-empty">Complete a simulation to compare it with its baseline or another run.</p>');
   const runsByScenario = new Map(scenarios.map(scenario => [scenario.scenarioId, scenario]));
   const runName = run => runsByScenario.get(run.scenarioId)?.name ?? run.scenarioId;
-  const choices = current => completed.map(run => option(run.runId,
-    `${runName(run)} · ${timeLabel(run.finishedAt)} · ${run.runId.slice(-6)}`, current)).join("");
+  const choices = completed.map(run => [run.runId,
+    `${runName(run)} · ${timeLabel(run.finishedAt)} · ${run.runId.slice(-6)}`]);
   const first = completed.find(run => run.runId === memory.comparison?.first);
   const second = completed.find(run => run.runId === memory.comparison?.second);
   const referenceMissing = memory.comparison?.second && !second;
   const comparison = first && !referenceMissing ? compareRuns(first, second, runsByScenario.get(first.scenarioId),
     runsByScenario.get(second?.scenarioId)) : null;
   return panel("Compare runs", `
-    ${actionForm("what-if.compare", select("first", "Selected run", choices(memory.comparison?.first))
-      + select("second", "Compare with", option("baseline", "Its captured baseline", memory.comparison?.second ?? "baseline")
-        + choices(memory.comparison?.second)), "Compare")}
+    ${actionForm("what-if.compare", filterPicker({ name: "first", label: "Selected run", icon: "runs",
+      choices, value: memory.comparison?.first, required: true })
+      + filterPicker({ name: "second", label: "Compare with", icon: "runs", value: memory.comparison?.second,
+        choices: [["baseline", "Its captured baseline"], ...choices], required: true }), "Compare")}
     ${comparison ? `<div class="what-if-comparison">
       ${comparison.warnings.length ? `<ul class="what-if-warning">${comparison.warnings.map(warning => `<li>${e(warning)}</li>`).join("")}</ul>` : ""}
       <div class="what-if-comparison-context"><section><h3>${e(runName(first))}</h3>

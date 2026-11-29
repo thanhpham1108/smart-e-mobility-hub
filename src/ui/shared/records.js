@@ -15,9 +15,6 @@ export function options(records, key, label) {
 export function field(name, label, control) {
   return `<label class="field"><span>${e(label)}</span>${control.replace("{{name}}", e(name))}</label>`;
 }
-export function select(name, label, items) {
-  return field(name, label, `<select name="{{name}}" required>${items}</select>`);
-}
 export function input(name, label, props = "") {
   return field(name, label, `<input name="{{name}}" ${props}>`);
 }

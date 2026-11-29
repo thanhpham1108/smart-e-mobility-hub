@@ -2,6 +2,11 @@ import { escapeHtml as e } from "./components.js";
 
 const icons = {
   filter: '<path d="M4 5h16l-6 7v5l-4 2v-7Z"/>',
+  bolt: '<path d="m13 2-8 12h6l-1 8 9-12h-6Z"/>',
+  status: '<path d="M3 12h4l3-6 4 12 3-6h4"/>',
+  flag: '<path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>',
+  parking: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>',
+  runs: '<path d="M4 19h16M7 16v-4m5 4V6m5 10V9"/>',
   pin: '<path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/>',
   radius: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -11,29 +16,54 @@ const icons = {
 };
 
 function choiceLabel(label, icon) {
-  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${icons[icon]}</svg>
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${icons[icon] ?? icons.grid}</svg>
     <span>${e(label)}</span>`;
 }
 
-export function filterPicker({ name, label, choices, value, icon = "filter", id = `filter-${name}`, focus }) {
-  const selectedIndex = Math.max(0, choices.findIndex(([key]) => key === value));
-  const [, selectedLabel = "No options", selectedIcon = icon] = choices[selectedIndex] ?? [];
+export function filterPicker({ name, label, choices, groups = [{ choices }], value, icon = "filter",
+  id = `filter-${name}`, focus, required = false, error = "" }) {
+  const allChoices = groups.flatMap(group => group.choices);
+  const selected = allChoices.find(([key]) => key === value) ?? allChoices[0];
+  const [, selectedLabel = "No options", selectedIcon = icon] = selected ?? [];
+  const nativeOption = choice => `<option value="${e(choice[0])}"${choice === selected ? " selected" : ""}>${e(choice[1])}</option>`;
+  const menuOption = choice => `<button type="button" role="option" tabindex="-1" aria-selected="${choice === selected}">
+    <span class="filter-picker__label">${choiceLabel(choice[1], choice[2] ?? icon)}</span>
+  </button>`;
   return `<div class="field filter-picker" data-records-input data-filter-icon="${e(icon)}">
     <label for="${e(id)}-trigger" id="${e(id)}-label">${e(label)}</label>
-    <select hidden id="${e(id)}" name="${e(name)}">
-      ${choices.map(([key, text], index) => `<option value="${e(key)}"${index === selectedIndex ? ' selected' : ''}>${e(text)}</option>`).join("")}
+    <select hidden id="${e(id)}" name="${e(name)}"${required ? " required" : ""}>
+      ${groups.map(group => group.label
+        ? `<optgroup label="${e(group.label)}">${group.choices.map(nativeOption).join("")}</optgroup>`
+        : group.choices.map(nativeOption).join("")).join("")}
     </select>
     <button type="button" id="${e(id)}-trigger" class="filter-picker__trigger" aria-haspopup="listbox"
       aria-controls="${e(id)}-options" aria-expanded="false" aria-labelledby="${e(id)}-label ${e(id)}-value"
-      ${focus ? `data-focus="${e(focus)}"` : ""}${choices.length ? "" : " disabled"}>
+      ${focus ? `data-focus="${e(focus)}"` : ""}${allChoices.length ? "" : " disabled"}
+      ${required ? `aria-describedby="${e(id)}-error"` : ""}${error ? ' aria-invalid="true"' : ""}>
       <span class="filter-picker__label" id="${e(id)}-value">${choiceLabel(selectedLabel, selectedIcon)}</span>
     </button>
-    <div class="filter-picker__options" id="${e(id)}-options" role="listbox" aria-labelledby="${e(id)}-label" hidden>
-      ${choices.map(([, text, optionIcon = icon], index) => `<button type="button" role="option" tabindex="-1" aria-selected="${index === selectedIndex}">
-        <span class="filter-picker__label">${choiceLabel(text, optionIcon)}</span>
-      </button>`).join("")}
+    <div class="filter-picker__options" id="${e(id)}-options" role="listbox" aria-labelledby="${e(id)}-label"${required ? ' aria-required="true"' : ""} hidden>
+      ${groups.map(group => group.label && group.choices.length
+        ? `<div role="group" aria-label="${e(group.label)}"><div class="filter-picker__group-label" aria-hidden="true">${e(group.label)}</div>
+          ${group.choices.map(menuOption).join("")}</div>`
+        : group.choices.map(menuOption).join("")).join("")}
     </div>
+    ${required ? `<span class="filter-picker__error" id="${e(id)}-error" aria-live="polite"${error ? "" : " hidden"}>${e(error)}</span>` : ""}
   </div>`;
+}
+
+export function syncFilterPicker(select) {
+  const picker = select.closest(".filter-picker");
+  const options = [...picker.querySelectorAll('[role="option"]')];
+  const selected = options[select.selectedIndex];
+  options.forEach(option => option.setAttribute("aria-selected", String(option === selected)));
+  const trigger = picker.querySelector(".filter-picker__trigger");
+  if (selected) trigger.firstElementChild.innerHTML = selected.firstElementChild.innerHTML;
+  const error = picker.querySelector(".filter-picker__error");
+  if (error && select.validity.valid) {
+    error.hidden = true;
+    trigger.removeAttribute("aria-invalid");
+  }
 }
 
 export function mountFilterPickers(root) {
@@ -57,13 +87,17 @@ export function mountFilterPickers(root) {
     const bounds = picker.getBoundingClientRect();
     const viewport = document.documentElement.clientWidth;
     const minWidth = picker.dataset.filterIcon === "pin" ? 340 : 192;
-    const width = Math.min(Math.max(bounds.width, minWidth), viewport - 24);
+    const width = Math.min(Math.max(bounds.width, minWidth), 480, viewport - 24);
     const left = Math.max(12, Math.min(bounds.left, viewport - width - 12));
     menu.style.setProperty("--filter-menu-width", `${width}px`);
     menu.style.setProperty("--filter-menu-offset", `${left - bounds.left}px`);
+    menu.style.removeProperty("--filter-menu-height");
     menu.hidden = false;
-    menu.classList.toggle("opens-up", bounds.bottom + 6 + menu.offsetHeight > window.innerHeight
-      && bounds.top > menu.offsetHeight + 6);
+    const below = window.innerHeight - bounds.bottom - 18;
+    const above = bounds.top - 18;
+    const opensUp = below < menu.offsetHeight && above > below;
+    menu.classList.toggle("opens-up", opensUp);
+    menu.style.setProperty("--filter-menu-height", `${Math.max(84, opensUp ? above : below)}px`);
     const option = menu.querySelector('[aria-selected="true"]');
     if (option) {
       option.focus({ preventScroll: true });
@@ -86,15 +120,13 @@ export function mountFilterPickers(root) {
     const option = event.target.closest('[role="option"]');
     if (!option || expanded !== picker) return;
     const select = picker.querySelector("select");
-    const index = [...option.parentElement.children].indexOf(option);
+    const index = [...picker.querySelectorAll('[role="option"]')].indexOf(option);
     if (select.selectedIndex === index) {
       close(true);
       return;
     }
-    picker.querySelector('[aria-selected="true"]').setAttribute("aria-selected", "false");
-    option.setAttribute("aria-selected", "true");
     select.selectedIndex = index;
-    picker.querySelector(".filter-picker__trigger .filter-picker__label").innerHTML = option.firstElementChild.innerHTML;
+    syncFilterPicker(select);
     const triggerId = picker.querySelector(".filter-picker__trigger").id;
     close(true);
     select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -130,5 +162,17 @@ export function mountFilterPickers(root) {
   root.addEventListener("focusout", event => {
     if (event.relatedTarget && expanded?.contains(event.target) && !expanded.contains(event.relatedTarget)) close();
   });
+  root.addEventListener("invalid", event => {
+    const select = event.target;
+    if (!select.matches(".filter-picker > select")) return;
+    event.preventDefault();
+    const picker = select.parentElement;
+    const error = picker.querySelector(".filter-picker__error");
+    const trigger = picker.querySelector(".filter-picker__trigger");
+    error.textContent = select.validationMessage;
+    error.hidden = false;
+    trigger.setAttribute("aria-invalid", "true");
+    trigger.focus();
+  }, true);
   window.addEventListener("resize", () => close());
 }

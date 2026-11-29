@@ -1,6 +1,6 @@
 import { pageHeader, statCard } from "../../shared/components.js";
 import { filterPicker } from "../../shared/filter-picker.js";
-import { e, time, status, empty, panel, act, input, select, note, history, mountFleetView } from "../fleet-components.js";
+import { e, time, status, empty, panel, act, input, note, history, mountFleetView } from "../fleet-components.js";
 import { isIncidentOpen } from "../../../modules/fleet-incident/service.js";
 
 export function mountIncidents(root, context) {
@@ -8,6 +8,13 @@ export function mountIncidents(root, context) {
     const tickets = data.incidents.filter(i => ui.filter === "All" || (ui.filter === "Active" ? isIncidentOpen(i) : i.status === ui.filter));
     const statuses = [["Active", "Active"], ["All", "All"], ["Open", "Open"], ["Investigating", "Investigating"],
       ["ActionAssigned", "Action assigned"], ["InRepair", "In repair"], ["Resolved", "Resolved"], ["Closed", "Closed"]];
+    const resources = filterPicker({ name: "resource", label: "Affected resource", icon: "grid", groups: [
+      { label: "Shared vehicles", choices: data.vehicles.map(vehicle =>
+        [`vehicle:${vehicle.vehicleId}`, `${vehicle.name} · ${vehicle.vehicleId}`, vehicle.vehicleType]) },
+      { label: "Charging points", choices: data.points.map(point => [`point:${point.pointId}`, point.pointId, "bolt"]) }
+    ] });
+    const priority = filterPicker({ name: "severity", label: "Priority", icon: "flag",
+      choices: ["Medium", "High", "Low"].map(value => [value, value]) });
     const ticket = tickets.find(i => i.incidentId === ui.selected) ?? tickets[0];
     const attrs = ticket ? `data-incident-id="${e(ticket.incidentId)}" data-expected-version="${ticket.version}"` : "";
     const hidden = ticket ? `<input type="hidden" name="incidentId" value="${e(ticket.incidentId)}"><input type="hidden" name="expectedVersion" value="${ticket.version}">` : "";
@@ -22,7 +29,7 @@ export function mountIncidents(root, context) {
         ${ticket.repairedAt && ticket.status === "InRepair" ? `<div class="fi-review"><strong>Ready for recovery verification</strong><p>${e(ticket.repairNote)}</p>${ticket.pointId ? '<p>Record a newer Operational point observation in Network before resolving. An active session remains owned by Charging.</p>' : ""}${act("Verify recovery and resolve", "resolve", attrs, true)}</div>` : ""}
         ${ticket.status === "Resolved" ? act("Close incident", "close", attrs, true) : ""}
         <h3>Evidence & activity</h3>${history(data.incidentHistory.filter(h => h.incidentId === ticket.incidentId))}` : empty("Select an incident", "Report a fault below or inspect the queue."))}</div>
-      ${panel("Report a resource fault", `<form class="fi-form" data-action="report" data-draft="report"><div class="fi-form-grid">${select("resource", "Affected resource", '<optgroup label="Shared vehicles">' + data.vehicles.map(v => `<option value="vehicle:${e(v.vehicleId)}">${e(v.name)} · ${e(v.vehicleId)}</option>`).join("") + '</optgroup><optgroup label="Charging points">' + data.points.map(p => `<option value="point:${e(p.pointId)}">${e(p.pointId)}</option>`).join("") + '</optgroup>')}${select("severity", "Priority", ["Medium", "High", "Low"].map(v => `<option>${v}</option>`).join(""))}${input("faultKey", "Fault reference", 'required maxlength="80" value="reported-fault"')}<p class="fi-muted">Use the same fault reference for more evidence on an existing issue; a different reference creates an independent restriction.</p></div>${note("description", "Observed fault", "Describe the symptom and context")}<button class="button button--primary">Report and restrict resource</button></form>`)}`;
+      ${panel("Report a resource fault", `<form class="fi-form" data-action="report" data-draft="report"><div class="fi-form-grid">${resources}${priority}${input("faultKey", "Fault reference", 'required maxlength="80" value="reported-fault"')}<p class="fi-muted">Use the same fault reference for more evidence on an existing issue; a different reference creates an independent restriction.</p></div>${note("description", "Observed fault", "Describe the symptom and context")}<button class="button button--primary">Report and restrict resource</button></form>`)}`;
   }, {
     filter(v, t) { t.state.filter = v.filter; },
     select(v, t) { t.state.selected = v.id; },

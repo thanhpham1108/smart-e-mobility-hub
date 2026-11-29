@@ -1,5 +1,5 @@
 import { badge, escapeHtml } from "../../shared/components.js";
-import { filterPicker } from "../../shared/filter-picker.js";
+import { filterPicker, syncFilterPicker } from "../../shared/filter-picker.js";
 import {
   chargingCommand, chargingVehicleType, chargingWaitReason, getChargingOverview
 } from "../../../modules/smart-charging/service.js";
@@ -342,12 +342,9 @@ function sessionDetails(selected, rows, schedule, now) {
   const overdue = request.status !== "Scheduled" && Date.parse(allocation.endTime) <= Date.parse(now);
   const moveForm = request.status === "Scheduled" && alternatives.length && schedule
     ? `<form class="charging-adjust" data-adjust data-version="${schedule.version}" data-allocation-id="${escapeHtml(allocation.allocationId)}">
-        <label for="charging-move">Move to another point</label>
         <div>
-          <select id="charging-move" name="point" data-focus="move" required>
-            <option value="">Select point</option>
-            ${alternatives.map(row => `<option value="${escapeHtml(row.point.pointId)}">${escapeHtml(row.point.pointId)}</option>`).join("")}
-          </select>
+          ${filterPicker({ name: "point", label: "Move to another point", id: "charging-move", focus: "move", icon: "bolt",
+            choices: [["", "Select point"], ...alternatives.map(row => [row.point.pointId, row.point.pointId])], required: true })}
           <button class="button button--secondary" type="submit" data-focus="move-submit">Save move</button>
         </div>
       </form>` : "";
@@ -453,6 +450,7 @@ export function mount(root, { store, api, query }) {
       if (previousMove && nextMove && previousMove.form.dataset.allocationId === nextMove.form.dataset.allocationId
         && [...nextMove.options].some(option => option.value === previousMove.value)) {
         nextMove.value = previousMove.value;
+        syncFilterPicker(nextMove);
       }
     }
     if (focus) {

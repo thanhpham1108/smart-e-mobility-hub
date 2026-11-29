@@ -43,7 +43,8 @@ try {
   assert.equal(await page.locator('.fi-order').filter({ hasText: "Partial" }).count(), 1);
   await shot("03-partial-arrival");
   await go("incidents", "Incidents & Recovery");
-  await page.getByLabel("Affected resource").selectOption("vehicle:rental-a-02");
+  await page.getByRole("button", { name: /^Affected resource / }).click();
+  await page.getByRole("option", { name: "Campus e-scooter A · rental-a-02", exact: true }).click();
   await page.getByLabel("Observed fault").fill("Brake fault after dispatch; vehicle held for inspection.");
   await page.getByLabel("Fault reference", { exact: true }).fill("brake-demo");
   await action("Report and restrict resource", "Fault recorded;");

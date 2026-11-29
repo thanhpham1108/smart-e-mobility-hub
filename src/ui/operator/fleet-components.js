@@ -1,5 +1,6 @@
 import { badge, escapeHtml } from "../shared/components.js";
 import { timeLabel } from "../shared/records.js";
+import { syncFilterPicker } from "../shared/filter-picker.js";
 import { fleetService } from "../../modules/fleet-incident/service.js";
 
 export const e = escapeHtml;
@@ -13,8 +14,6 @@ export const panel = (title, content, detail = "") => `<section class="card fi-p
 export const act = (label, action, attrs = "", primary = false) => `<button type="button" class="button button--${primary ? "primary" : "secondary"}" data-action="${action}" ${attrs}>${e(label)}</button>`;
 export const field = (name, label, control) => `<label class="field"><span>${e(label)}</span>${control.replaceAll("{{name}}", name)}</label>`;
 export const input = (name, label, attrs = "") => field(name, label, `<input name="{{name}}" ${attrs}>`);
-export const select = (name, label, options, attrs = "") => field(name, label, `<select name="{{name}}" ${attrs}>${options}</select>`);
-export const options = (rows, key, label, selected) => rows.map(row => `<option value="${e(row[key])}" ${row[key] === selected ? "selected" : ""}>${e(row[label])}</option>`).join("");
 export const note = (name, label, placeholder = "") => field(name, label, `<textarea name="{{name}}" rows="3" maxlength="1000" required placeholder="${e(placeholder)}"></textarea>`);
 export const history = rows => rows.length ? `<ol class="fi-history">${rows.map(row => `<li><div><strong>${e(row.action.replace(/([a-z])([A-Z])/g, "$1 $2"))}</strong><time>${time(row.createdAt)}</time></div><p>${e(row.note)}</p></li>`).join("")}</ol>` : empty("No recorded history yet");
 
@@ -36,6 +35,7 @@ export function mountFleetView(root, context, initial, template, handlers) {
     remember();
     const focused = root.contains(document.activeElement) ? document.activeElement : null;
     const focusName = focused?.name;
+    const pickerFocus = focused?.closest(".filter-picker")?.querySelector(".filter-picker__trigger").id;
     const focusForm = focused?.closest("form")?.dataset.draft;
     const selection = focused?.selectionStart;
     const expanded = new Set([...root.querySelectorAll("details[open]")].map(details => details.querySelector("summary")?.textContent));
@@ -45,11 +45,18 @@ export function mountFleetView(root, context, initial, template, handlers) {
       const controls = [...form.elements].filter(el => el.name === saved.name && el.type === saved.type);
       for (const el of controls) {
         if (["checkbox", "radio"].includes(el.type)) { if (el.value === saved.value) el.checked = saved.checked; }
-        else el.value = saved.value;
+        else if (el.matches(".filter-picker > select")) {
+          if ([...el.options].some(option => option.value === saved.value)) {
+            el.value = saved.value;
+            syncFilterPicker(el);
+          }
+        } else el.value = saved.value;
       }
     }
     for (const button of root.querySelectorAll("button, input, select, textarea")) if (busy) button.disabled = true;
-    if (focusName && focusForm) {
+    if (pickerFocus) {
+      document.getElementById(pickerFocus)?.focus({ preventScroll: true });
+    } else if (focusName && focusForm) {
       const form = [...root.querySelectorAll("form[data-draft]")].find(f => f.dataset.draft === focusForm);
       const replacement = form && [...form.elements].find(el => el.name === focusName);
       replacement?.focus({ preventScroll: true });

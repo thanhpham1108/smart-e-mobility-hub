@@ -11,6 +11,8 @@ This document is the visual and interaction source of truth for the implementati
 
 Member 1 owns the shells and shared UI primitives. Feature owners render page content into the shell and reuse the shared navigation, portal links, reset controls, feedback and styles.
 
+Use [the shared picker](../../src/ui/shared/filter-picker.js) for single-choice menus in both filters and forms. It supports grouped options, keyboard navigation and native form submission.
+
 ## Canonical references and source folders
 
 Use the Submission 2 prototypes as the PC visual references. **[Reserve Parking Space](ui-reference/student/reference.png)** shows the Student navigation, cards and reservation summary. **[Network Overview](ui-reference/operator/reference.png)** shows the Operator sidebar, header, indicators and panels. The [UI reference folder](ui-reference/README.md) includes the HTML, CSS and JavaScript for both prototypes.

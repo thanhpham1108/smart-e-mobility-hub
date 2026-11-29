@@ -1,4 +1,4 @@
-.filter-picker { position: relative; }
+.filter-picker { position: relative; grid-template-columns: minmax(0, 1fr); }
 .filter-picker__trigger:disabled { cursor: default; opacity: .65; }
 .filter-picker__trigger {
   display: flex;
@@ -40,8 +40,9 @@
   inset-block-start: calc(100% + 6px);
   left: var(--filter-menu-offset, 0px);
   width: var(--filter-menu-width, 100%);
-  max-height: 20rem;
+  max-height: min(20rem, var(--filter-menu-height, 20rem));
   overflow: auto;
+  scroll-padding-top: 26px;
   padding: 5px;
   border: 1px solid var(--color-border);
   border-radius: 12px;
@@ -49,6 +50,22 @@
   box-shadow: 0 8px 22px #0f172a14;
 }
 .filter-picker__options.opens-up { inset-block: auto calc(100% + 6px); }
+.filter-picker__group-label {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  padding: 7px 10px 3px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.filter-picker__options [role="group"] + [role="group"] {
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border);
+}
+.filter-picker__trigger[aria-invalid="true"] { border-color: var(--color-danger); }
+.filter-picker .filter-picker__error { color: var(--color-danger); font-size: 12px; }
 .filter-picker__options button {
   display: flex;
   align-items: center;

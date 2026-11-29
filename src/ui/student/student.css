@@ -30,5 +30,5 @@
 .summary-row span { color: var(--color-muted); }
 .parking-summary .button { width: 100%; margin-top: 12px; }
 .parking-summary__caption { margin: 10px 0 0; color: var(--color-muted); font-size: 12px; text-align: center; }
-@media (max-width: 1050px) { .student-header { gap: 20px; }.parking-layout { grid-template-columns: 1fr; }.parking-summary { max-width: none; } }
+@media (max-width: 1050px) { .student-header { gap: 20px; }.parking-layout { grid-template-columns: minmax(0, 1fr); }.parking-summary { max-width: none; } }
 @media (max-width: 720px) { .student-header { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px 8px; }.student-brand { margin-right: auto; }.student-nav { order: 3; width: 100%; overflow-x: auto; }.student-nav a { font-size: 13px; padding-inline: 10px; }.student-nav a:focus-visible { outline-offset: -2px; }.student-tools .avatar { display: none; }.student-main { padding: 24px 16px; }.student-footer { flex-wrap: wrap; padding-inline: 16px; }.hub-picker { grid-template-columns: 1fr; }.hub-choice { min-height: 80px; }.parking-fields { grid-template-columns: 1fr; } }
