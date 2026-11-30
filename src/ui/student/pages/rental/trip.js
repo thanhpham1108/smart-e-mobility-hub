@@ -1,7 +1,8 @@
 import { actionForm, e, field, panel, timeLabel } from "../../../shared/records.js";
 import { filterPicker } from "../../../shared/filter-picker.js";
+import { vehicleTravelMode } from "../../../shared/hub-route.js";
 import { facts, heading, hubName, link, missing, rentalUrl, statusBadge } from "./components.js";
-import { hubMap } from "./hub-map.js";
+import { hubDirections } from "../../components/hub-directions.js";
 
 export async function returnOptions({ tripId, hubId }, { api, memory }) {
   memory.returnHubId = hubId;
@@ -44,7 +45,9 @@ export function trip({ demoTime, hubs, trips, vehicles }, id, memory) {
                  record.returnCondition === "OPERATIONAL" ? "Operational" : "Unavailable"]]),
           ["Duration", minutes + " min"], ["Distance", record.distanceKm == null ? "Unavailable" : record.distanceKm + " km"]
         ]))}
-        ${returnHub ? panel("Return location", hubMap(returnHub, hubs)) : ""}
+        ${returnHub ? panel("Return location", hubDirections(returnHub, hubs, {
+          travelMode: active ? vehicleTravelMode(vehicle?.vehicleType) : undefined
+        })) : ""}
         ${!active ? link("Back to my rentals", rentalUrl("history")) : ""}
       </div>
       <aside class="rental-stack">

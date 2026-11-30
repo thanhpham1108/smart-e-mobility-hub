@@ -52,5 +52,18 @@
   box-shadow: 0 0 0 3px #6ee7b7, 0 1px 5px #0f172a80;
 }
 .hub-street-map .hub-street-map__marker:focus-visible { z-index: 2; }
+.hub-street-map .hub-street-map__marker--origin {
+  z-index: 1;
+  background: #1559d5;
+  box-shadow: 0 0 0 4px #1559d53d;
+}
 .hub-street-map .maplibregl-ctrl-attrib { font-size: 0.67rem; }
 .rental-map .hub-street-map { height: 16rem; margin-bottom: 0.65rem; }
+.hub-route-guide { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.hub-route-guide__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hub-route-guide p { margin: 0; }
+.hub-route-guide__status { font-weight: 650; }
+.hub-route-guide__status:empty { display: none; }
+.hub-route-guide summary { cursor: pointer; font-weight: 650; }
+.hub-route-guide ol { margin: 0.5rem 0; padding-left: 1.5rem; }
+.hub-route-guide li + li { margin-top: 0.35rem; }

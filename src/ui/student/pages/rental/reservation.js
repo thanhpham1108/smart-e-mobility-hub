@@ -1,6 +1,6 @@
 import { actionForm, button, e, input, panel, timeLabel } from "../../../shared/records.js";
 import { facts, heading, hubName, link, missing, rentalUrl, statusBadge } from "./components.js";
-import { hubMap } from "./hub-map.js";
+import { hubDirections } from "../../components/hub-directions.js";
 
 export function reservation({ demoTime, hubs, reservations, trips, vehicles }, id) {
   const record = reservations.find(row => row.reservationId === id);
@@ -31,7 +31,7 @@ export function reservation({ demoTime, hubs, reservations, trips, vehicles }, i
         ]))}
       </div>
       <aside class="rental-stack">
-        ${confirmed && pickupHub ? panel("Pickup location", hubMap(pickupHub, hubs)) : ""}
+        ${confirmed && pickupHub ? panel("Pickup location", hubDirections(pickupHub, hubs, { travelMode: "walking" })) : ""}
         ${panel("Pickup actions", (canPickup
         ? "<p>Enter the vehicle ID to simulate identifying and unlocking the vehicle at the Hub.</p>" +
           actionForm("rental.pickup", `<input type="hidden" name="reservationId" value="${e(id)}">` +

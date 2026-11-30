@@ -34,6 +34,7 @@
 .parking-page .parking-confirmation .button { margin: 4px 8px 4px 0; }
 .parking-page .parking-charge-link { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
 .parking-page .parking-ticket-lookup { margin-top: 20px; }
+.parking-page .parking-ticket-directions { margin-top: 1rem; }
 @media (max-width: 720px) {
   .parking-page .page-header { flex-wrap: wrap; }
   .parking-page .parking-visit-fields { grid-template-columns: minmax(0, 1fr); }

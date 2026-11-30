@@ -1,11 +1,14 @@
 import { badge, pageHeader, escapeHtml as e } from "../../shared/components.js";
 import { filterPicker } from "../../shared/filter-picker.js";
 import { timeLabel } from "../../shared/records.js";
+import { disposeHubMap, renderWithHubMap } from "../../shared/hub-map.js";
+import { vehicleTravelMode } from "../../shared/hub-route.js";
 import { vehiclePhoto, vehiclePhotoCredits } from "../../shared/vehicle-photo.js";
 import { findAlternativeHubs, getHubStatus } from "../../../modules/hub-identity/hub-service.js";
 import { chargingWaitReason } from "../../../modules/smart-charging/service.js";
 import { createParkingService, defaultDraft, parkingInput, validateDraft } from "../../../modules/parking/service.js";
 import { mountStudentChargingStatus } from "../components/charging-status.js";
+import { hubDirections } from "../components/hub-directions.js";
 
 const tone = status => ({ Confirmed: "info", "Checked In": "info", Completed: "positive", Expired: "warning", Cancelled: "neutral" })[status] ?? "neutral";
 const shortTime = value => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
@@ -129,6 +132,9 @@ export function mount(root, { store, api, viewer, query }) {
     const parked = booking.status === "Checked In";
     const canCancel = confirmed && now < Date.parse(booking.expiresAt) && visit?.status !== "Active" && !charging;
     const canCheckIn = confirmed && inWindow && !visit && !charging;
+    const hub = getHubStatus(state.hubs, booking.hubId);
+    const bookedVehicle = state.privateVehicles.find(vehicle => vehicle.vehicleId === booking.vehicleId);
+    const showDirections = confirmed && now < Date.parse(booking.expiresAt) && hub;
     return `<section class="card parking-form">
       <div class="parking-section-heading"><div><p class="eyebrow">Parking ticket</p><h2>${e(hubName(state, booking.hubId))}</h2></div>${badge(booking.status, tone(booking.status))}</div>
       <p class="parking-reference">${e(booking.reservationId)}</p>
@@ -148,19 +154,22 @@ export function mount(root, { store, api, viewer, query }) {
         ${confirmed ? action("prepare-checkIn", "Check in", true, !canCheckIn ? "disabled" : "") + action("prepare-cancel", "Cancel booking", false, !canCancel ? "disabled" : "") : ""}
         ${parked ? action("prepare-checkOut", "Check out", true) : ""}${action("refresh", "Refresh details")}</div>`}
       <details class="parking-ticket-lookup"><summary>Open another ticket</summary>${lookup}</details>
-    </section>`;
+    </section>
+    ${showDirections ? `<section class="card parking-form parking-ticket-directions"><h2>Directions to your Hub</h2>
+      ${hubDirections(hub, state.hubs, { travelMode: vehicleTravelMode(bookedVehicle?.vehicleType), nearby: false })}
+    </section>` : ""}`;
   }
   function render() {
     if (!active) return;
     const state = store.readSnapshot();
-    page.innerHTML = `${pageHeader("Parking & Private EV", "Your space. Your schedule.", "Choose a campus Hub and reserve parking for your whole visit.",
+    renderWithHubMap(page, `${pageHeader("Parking & Private EV", "Your space. Your schedule.", "Choose a campus Hub and reserve parking for your whole visit.",
       `<span class="parking-clock">Demo · ${e(timeLabel(state.demoTime))}</span>`)}
       <nav class="parking-tabs" aria-label="Parking views">${[["reserve", "Reserve parking"], ["ticket", "My parking ticket"], ["bookings", "My bookings"]].map(([name, label]) => `<button type="button" data-action="tab" data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${label}</button>`).join("")}</nav>
       <p class="parking-feedback ${failed ? "parking-feedback--error" : ""}" role="${failed ? "alert" : "status"}">${e(message)}</p>
       ${service.pending() ? `<div class="parking-notice parking-notice--warning"><p>A submission still needs confirmation from the database.</p>${action("resolve", "Resolve previous submission", false, busy ? "disabled" : "")}</div>` : ""}
-      ${tab === "reserve" ? reserveContent(state) : tab === "bookings" ? bookingList(state) : ticketContent(state)}`;
+      ${tab === "reserve" ? reserveContent(state) : tab === "bookings" ? bookingList(state) : ticketContent(state)}`);
     if (busy) page.querySelectorAll("button, [data-form=review] input, [data-form=review] select")
-      .forEach(control => { control.disabled = true; });
+      .forEach(control => { if (!control.closest("[data-hub-map]")) control.disabled = true; });
     chargingRoot.hidden = tab !== "ticket" && tab !== "bookings";
   }
   async function loadDetails(id) {
@@ -313,6 +322,7 @@ export function mount(root, { store, api, viewer, query }) {
     active = false;
     ++detailGeneration;
     unsubscribe();
+    disposeHubMap(page);
     unmountCharging();
     page.removeEventListener("click", onClick);
     page.removeEventListener("submit", onSubmit);

@@ -1,5 +1,6 @@
 import { hasCoordinates } from "../../modules/hub-identity/hub-service.js";
 import { escapeHtml } from "./components.js";
+import { googleDirections, mountRouteGuide } from "./hub-route.js";
 
 const mapSlots = new WeakMap();
 const mapStyle = "https://tiles.openfreemap.org/styles/liberty";
@@ -29,27 +30,41 @@ function loadAsset(element) {
   });
 }
 
-export function hubMapView(hubs, { label, selectedId, selectable = false }) {
+export function hubMapView(hubs, { label, selectedId, selectable = false, travelMode }) {
   const points = hubs.filter(hasCoordinates).map(({ id, name, longitude, latitude }) =>
     ({ id, name, coordinates: [longitude, latitude] }));
   if (!points.length) return "";
-  const settings = escapeHtml(JSON.stringify({ points, selectable, label }));
-  return `<section class="hub-street-map" aria-label="${escapeHtml(label)}"
+  const settings = escapeHtml(JSON.stringify({ points, selectable, label, travelMode }));
+  return `<section aria-label="${escapeHtml(label)}"
     data-hub-map="${settings}" data-selected-hub="${escapeHtml(selectedId ?? "")}">
-    <div class="hub-street-map__canvas" data-map-canvas></div>
-    ${points.length > 1 ? '<button type="button" class="hub-street-map__overview" hidden>Fit map</button>' : ""}
-    <p class="hub-street-map__status" role="status">Loading street map…</p>
+    <div class="hub-street-map">
+      <div class="hub-street-map__canvas" data-map-canvas></div>
+      ${travelMode || points.length > 1 ? `<button type="button" class="hub-street-map__overview" hidden>${travelMode ? "Fit route" : "Fit map"}</button>` : ""}
+      <p class="hub-street-map__status" role="status">Loading street map…</p>
+    </div>
+    ${travelMode ? `<div class="hub-route-guide" data-route-guide>
+      <div class="hub-route-guide__actions">
+        <button class="button button--primary" type="button" disabled>Route from my location</button>
+        <a class="button button--secondary" href="${escapeHtml(googleDirections(points[0].coordinates, travelMode))}"
+          target="_blank" rel="noopener">Open Google Maps</a>
+      </div>
+      <p class="records-meta">Route requests share your location with <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS routing</a>.</p>
+      <p class="hub-route-guide__status" role="status"></p>
+      <details hidden><summary>Turn-by-turn directions</summary><ol></ol></details>
+    </div>` : ""}
   </section>`;
 }
 
 async function mountMap(slot, state) {
   const status = slot.querySelector(".hub-street-map__status");
   try {
-    const { Map: StreetMap, NavigationControl, Marker, LngLatBounds } = await loadMapLibrary();
+    const mapLibrary = await loadMapLibrary();
+    const { Map: StreetMap, NavigationControl, Marker, LngLatBounds } = mapLibrary;
     if (state.disposed) return;
-    const { points, selectable, label } = JSON.parse(slot.dataset.hubMap);
+    const { points, selectable, label, travelMode } = JSON.parse(slot.dataset.hubMap);
+    const canvas = slot.querySelector("[data-map-canvas]");
     const map = new StreetMap({
-      container: slot.querySelector("[data-map-canvas]"),
+      container: canvas,
       style: mapStyle, center: points[0].coordinates, zoom: 16,
       minZoom: 9, maxZoom: 19, scrollZoom: false,
       dragRotate: false, pitchWithRotate: false,
@@ -62,9 +77,11 @@ async function mountMap(slot, state) {
     if (points.length > 1) {
       const bounds = points.reduce((bounds, point) => bounds.extend(point.coordinates), new LngLatBounds());
       const fitHubs = () => map.fitBounds(bounds, { padding: 34, maxZoom: 16, duration: 0 });
-      const overview = slot.querySelector(".hub-street-map__overview");
-      overview.addEventListener("click", fitHubs);
-      overview.hidden = false;
+      if (!travelMode) {
+        const overview = slot.querySelector(".hub-street-map__overview");
+        overview.addEventListener("click", fitHubs);
+        overview.hidden = false;
+      }
       fitHubs();
     }
     state.markers = points.map(({ id, name, coordinates }) => {
@@ -83,12 +100,15 @@ async function mountMap(slot, state) {
       return { id, element, coordinates };
     });
     syncSelection(slot, state);
-    map.once("load", () => { status.hidden = true; });
+    map.once("load", () => {
+      status.hidden = true;
+      if (travelMode) state.cancelRoute = mountRouteGuide(slot, map, mapLibrary, points[0].coordinates, travelMode);
+    });
     map.on("error", () => {
       if (!map.isStyleLoaded()) status.textContent = "Street map unavailable. You can still use the Hub details.";
     });
     state.resize = new ResizeObserver(() => map.resize());
-    state.resize.observe(slot);
+    state.resize.observe(canvas);
   } catch {
     status.textContent = "Street map unavailable. You can still use the Hub details.";
   }
@@ -132,6 +152,7 @@ export function disposeHubMap(root) {
   const state = mapSlots.get(root);
   if (!state) return;
   state.disposed = true;
+  state.cancelRoute?.();
   state.resize?.disconnect();
   state.map?.remove();
   mapSlots.delete(root);
