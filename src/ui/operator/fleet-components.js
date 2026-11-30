@@ -1,6 +1,7 @@
 import { badge, escapeHtml } from "../shared/components.js";
 import { timeLabel } from "../shared/records.js";
 import { syncFilterPicker } from "../shared/filter-picker.js";
+import { disposeHubMap, renderWithHubMap } from "../shared/hub-map.js";
 import { fleetService } from "../../modules/fleet-incident/service.js";
 
 export const e = escapeHtml;
@@ -39,7 +40,7 @@ export function mountFleetView(root, context, initial, template, handlers) {
     const focusForm = focused?.closest("form")?.dataset.draft;
     const selection = focused?.selectionStart;
     const expanded = new Set([...root.querySelectorAll("details[open]")].map(details => details.querySelector("summary")?.textContent));
-    root.innerHTML = `<div class="fi-page">${feedback ? `<div class="fi-feedback ${feedback.error ? "is-error" : ""}" role="${feedback.error ? "alert" : "status"}">${e(feedback.message)}</div>` : ""}${template(context.store.readSnapshot(), state)}</div>`;
+    renderWithHubMap(root, `<div class="fi-page">${feedback ? `<div class="fi-feedback ${feedback.error ? "is-error" : ""}" role="${feedback.error ? "alert" : "status"}">${e(feedback.message)}</div>` : ""}${template(context.store.readSnapshot(), state)}</div>`);
     for (const details of root.querySelectorAll("details")) details.open = expanded.has(details.querySelector("summary")?.textContent);
     for (const form of root.querySelectorAll("form[data-draft]")) for (const saved of drafts.get(form.dataset.draft) ?? []) {
       const controls = [...form.elements].filter(el => el.name === saved.name && el.type === saved.type);
@@ -53,7 +54,11 @@ export function mountFleetView(root, context, initial, template, handlers) {
         } else el.value = saved.value;
       }
     }
-    for (const button of root.querySelectorAll("button, input, select, textarea")) if (busy) button.disabled = true;
+    if (busy) {
+      for (const control of root.querySelectorAll("button, input, select, textarea")) {
+        if (!control.closest("[data-hub-map]")) control.disabled = true;
+      }
+    }
     if (pickerFocus) {
       document.getElementById(pickerFocus)?.focus({ preventScroll: true });
     } else if (focusName && focusForm) {
@@ -78,7 +83,9 @@ export function mountFleetView(root, context, initial, template, handlers) {
   async function run(action, values, control) {
     if (busy || !handlers[action]) return;
     remember(); busy = true;
-    root.querySelectorAll("button").forEach(button => { button.disabled = true; });
+    for (const button of root.querySelectorAll("button")) {
+      if (!button.closest("[data-hub-map]")) button.disabled = true;
+    }
     try { await handlers[action](values, tools, control); }
     catch { feedback = { error: true, message: "Unable to complete the action. Check your connection and input, then try again." }; }
     finally { busy = false; render(); }
@@ -100,5 +107,5 @@ export function mountFleetView(root, context, initial, template, handlers) {
   root.addEventListener("submit", submit);
   const unsubscribe = context.store.subscribe(() => { if (!busy) render(); });
   render();
-  return () => { active = false; unsubscribe(); root.removeEventListener("click", click); root.removeEventListener("submit", submit); };
+  return () => { active = false; disposeHubMap(root); unsubscribe(); root.removeEventListener("click", click); root.removeEventListener("submit", submit); };
 }

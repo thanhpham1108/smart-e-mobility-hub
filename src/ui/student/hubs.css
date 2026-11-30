@@ -59,20 +59,7 @@
 .hub-batteries li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.43rem 0; }
 .hub-batteries small { display: block; color: var(--color-muted); }
 .hub-batteries p { margin: 0; }
-.hub-map-card > header span { font-size: 0.813rem; color: var(--color-muted); }
-.hub-map-grid {
-  position: relative; height: 12rem; margin-top: 0.75rem; border: 1px solid var(--color-border);
-  border-radius: var(--radius-control); background-color: var(--color-bg);
-  background-image: linear-gradient(var(--color-border) 1px, transparent 1px), linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
-  background-size: 2rem 2rem;
-}
-.hub-map-north { position: absolute; top: 0.5rem; right: 0.65rem; color: var(--color-muted); font-size: 0.813rem; }
-.hub-map-pin {
-  position: absolute; top: var(--hub-y); left: var(--hub-x); transform: translate(-50%, -50%);
-  width: 2rem; aspect-ratio: 1; border: 1px solid var(--color-border); border-radius: 50%;
-  background: var(--color-surface); color: var(--color-text); font-size: 0.875rem; font-weight: 700;
-}
-.hub-map-pin[aria-pressed="true"] { background: var(--color-primary-dark); color: var(--color-surface); z-index: 1; }
+.hub-map-card .hub-street-map { margin-top: 0.75rem; }
 .hub-profile { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1rem; max-width: 58rem; }
 .hub-profile .records-form { display: grid; gap: 0.75rem; max-width: 28rem; }
 .hub-profile .records-form .field { max-width: none; }

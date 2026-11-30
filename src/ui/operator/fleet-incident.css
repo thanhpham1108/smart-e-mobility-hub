@@ -56,11 +56,9 @@
 .fi-history time { color: var(--color-muted); font-size: 12px; }
 .fi-page details { margin-top: 22px; }
 .fi-page summary { font-weight: 600; cursor: pointer; padding: 8px 0 14px; }
-.fi-map { position: relative; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; padding: 22px; border: 1px solid #dcece4; border-radius: 12px; background-color: #f0f7f3; background-image: linear-gradient(#fff9 1px,transparent 1px),linear-gradient(90deg,#fff9 1px,transparent 1px); background-size: 24px 24px; }
-.fi-hub { position: relative; display: grid; gap: 8px; padding: 16px; text-align: left; border: 1px solid #cbded3; border-radius: 10px; background: #fff; font: inherit; box-shadow: 0 3px 12px #0f172a08; cursor: pointer; }
-.fi-hub:last-child { grid-column: 1 / -1; }
+.fi-network-hubs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 0.625rem; margin-top: 0.75rem; }
+.fi-hub { display: grid; align-content: start; gap: 5px; padding: 12px; text-align: left; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); font: inherit; cursor: pointer; }
 .fi-hub .badge { justify-self: start; }
-.fi-hub-dot { height: 10px; width: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 0 3px #d1fae5; }
 .fi-alerts { max-height: 390px; overflow-y: auto; }
 .fi-alert { padding: 16px 0; border-bottom: 1px solid var(--color-border); }
 .fi-alert:first-child { padding-top: 0; }
@@ -76,4 +74,4 @@
 .fi-hub-metrics strong { display: block; font-size: 24px; color: var(--color-text); }
 .fi-page button:focus-visible, .fi-page summary:focus-visible { outline: 3px solid #38bdf8; outline-offset: 3px; }
 @media (max-width: 1150px) { .fi-columns { grid-template-columns: 1fr; }.fi-stats--four { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media (max-width: 600px) { .fi-stats, .fi-form-grid, .fi-resource-grid, .fi-hub-metrics { grid-template-columns: 1fr; }.fi-panel { padding: 16px; }.fi-map { grid-template-columns: 1fr; padding: 14px; gap: 12px; }.fi-detail-heading { flex-wrap: wrap; }.fi-check { flex-wrap: wrap; }.fi-order { grid-template-columns: minmax(0,1fr); }.fi-page .stat-card { padding: 16px; } }
+@media (max-width: 600px) { .fi-stats, .fi-form-grid, .fi-resource-grid, .fi-hub-metrics { grid-template-columns: 1fr; }.fi-panel { padding: 16px; }.fi-detail-heading { flex-wrap: wrap; }.fi-check { flex-wrap: wrap; }.fi-order { grid-template-columns: minmax(0,1fr); }.fi-page .stat-card { padding: 16px; } }

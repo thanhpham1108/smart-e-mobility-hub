@@ -2,7 +2,7 @@ import { findAlternativeHubs, findHubs, getHubStatus, hasCoordinates } from "../
 import { badge, pageHeader } from "../../shared/components.js";
 import { filterPicker } from "../../shared/filter-picker.js";
 import { button, e, input, mountRecords, timeLabel } from "../../shared/records.js";
-import { hubNetworkMap } from "./hub-map.js";
+import { hubMapView } from "../../shared/hub-map.js";
 
 const services = [
   ["bikes", "E-bikes"], ["scooters", "E-scooters"], ["cars", "Electric cars"],
@@ -42,7 +42,8 @@ function filterForm(hubs, memory) {
 function hubRow(hub, selectedId) {
   const fresh = hub.freshness === "Live";
   return `<li><button type="button" class="hub-result-row" data-operation="hub.select"
-    data-input="${e(JSON.stringify({ hubId: hub.id }))}" aria-controls="hub-details" aria-pressed="${hub.id === selectedId}">
+    data-input="${e(JSON.stringify({ hubId: hub.id }))}" data-hub-map-select="${e(hub.id)}"
+    aria-controls="hub-details" aria-pressed="${hub.id === selectedId}">
     <span class="hub-result-name"><strong>${e(hub.name)}</strong><span>${e(hub.area)}${hub.distance !== null ? " · " + hub.distance.toFixed(1) + " km" : ""}</span></span>
     <span class="hub-result-meta">${badge(hub.freshness, fresh ? "positive" : "warning")}
       <small>${e(hub.status)}</small></span>
@@ -118,16 +119,17 @@ export function mount(root, context) {
       : findHubs(hubs, { query: form.query, origin, radiusKm: Number(form.radius) || 0, services: required });
     const selected = getHubStatus(matching, memory.selectedId)
       ?? getHubStatus(matching, "ktx-a") ?? matching[0];
+    const map = hubMapView(matching, { label: "Map of matching Hubs", selectedId: selected?.id, selectable: true });
     return `${pageHeader("Student Portal", "Find a Mobility Hub", "Search campus Hubs and check their status before you travel.")}
       ${filterForm(hubs, memory)}
-      <div class="hub-workspace">
+      <div class="hub-workspace" data-hub-map-scope>
         <div class="hub-results">
           <section class="card hub-results-card" aria-labelledby="hub-results-heading">
             <header><h2 id="hub-results-heading">${memory.alternativeFrom ? "Alternative Hubs" : "Matching Hubs"}</h2>${badge(String(matching.length), "info")}</header>
             ${matching.length ? `<ul>${matching.map(hub => hubRow(hub, selected?.id)).join("")}</ul>`
               : '<p class="hub-empty">No matching Hubs. Change the location, radius or services to try again.</p>'}
           </section>
-          ${hubNetworkMap(matching, selected?.id)}
+          ${map ? `<section class="card hub-map-card"><header><h2>Hub map</h2></header>${map}</section>` : ""}
         </div>
         ${hubDetails(selected)}
       </div>`;

@@ -1,4 +1,5 @@
 import { escapeHtml } from "./components.js";
+import { disposeHubMap, renderWithHubMap } from "./hub-map.js";
 
 const localTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short"
@@ -45,8 +46,8 @@ export function mountRecords(root, { store, api, viewer }, renderContent, handle
       return;
     }
     deferred = false;
-    root.innerHTML = `<div class="records-page">${renderContent(store.readSnapshot(), viewer, memory)}
-      <p class="records-message" role="status">${e(message)}</p></div>`;
+    renderWithHubMap(root, `<div class="records-page">${renderContent(store.readSnapshot(), viewer, memory)}
+      <p class="records-message" role="status">${e(message)}</p></div>`);
   }
   async function execute(operation, input, source) {
     if (busy) return;
@@ -88,6 +89,7 @@ export function mountRecords(root, { store, api, viewer }, renderContent, handle
   render(true);
   return () => {
     active = false;
+    disposeHubMap(root);
     unsubscribe();
     root.removeEventListener("click", onClick);
     root.removeEventListener("submit", onSubmit);

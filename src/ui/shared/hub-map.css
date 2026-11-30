@@ -1,0 +1,56 @@
+.hub-street-map {
+  position: relative;
+  isolation: isolate;
+  height: clamp(18rem, 40vw, 26rem);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+}
+.hub-street-map__canvas { width: 100%; height: 100%; }
+.hub-street-map__overview {
+  position: absolute;
+  z-index: 1;
+  top: 0.6rem;
+  left: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.hub-street-map__status {
+  position: absolute;
+  z-index: 1;
+  left: 0.65rem;
+  bottom: 1.55rem;
+  margin: 0;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.35rem;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+.hub-street-map .hub-street-map__marker {
+  width: 0.875rem;
+  height: 0.875rem;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 1px 5px #0f172a80;
+}
+.hub-street-map button.hub-street-map__marker { cursor: pointer; }
+.hub-street-map .hub-street-map__marker.is-selected {
+  z-index: 1;
+  background: var(--color-primary-dark);
+  box-shadow: 0 0 0 3px #6ee7b7, 0 1px 5px #0f172a80;
+}
+.hub-street-map .hub-street-map__marker:focus-visible { z-index: 2; }
+.hub-street-map .maplibregl-ctrl-attrib { font-size: 0.67rem; }
+.rental-map .hub-street-map { height: 16rem; margin-bottom: 0.65rem; }
