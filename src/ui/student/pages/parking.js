@@ -1,5 +1,6 @@
 import { badge, pageHeader, escapeHtml as e } from "../../shared/components.js";
 import { filterPicker } from "../../shared/filter-picker.js";
+import { revealPanel } from "../../shared/motion.js";
 import { timeLabel } from "../../shared/records.js";
 import { disposeHubMap, renderWithHubMap } from "../../shared/hub-map.js";
 import { vehicleTravelMode } from "../../shared/hub-route.js";
@@ -11,8 +12,17 @@ import { mountStudentChargingStatus } from "../components/charging-status.js";
 import { hubDirections } from "../components/hub-directions.js";
 
 const tone = status => ({ Confirmed: "info", "Checked In": "info", Completed: "positive", Expired: "warning", Cancelled: "neutral" })[status] ?? "neutral";
-const shortTime = value => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const visitTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
+const shortTime = value => visitTime.format(new Date(value));
+const visitDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "numeric", month: "short", year: "numeric" });
 const detailRows = rows => `<dl class="parking-details">${rows.map(([label, value]) => `<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join("")}</dl>`;
+function visitWindow(arrival, departure) {
+  return `<dl class="parking-window">${[["Arrival", arrival], ["Departure", departure]].map(([label, value]) => {
+    const date = new Date(value);
+    return `<div><dt>${label}</dt><dd>${Number.isFinite(date.getTime()) ? `<time datetime="${date.toISOString()}">
+      <strong>${shortTime(date)} <small>ICT</small></strong><span>${visitDate.format(date)}</span></time>` : "—"}</dd></div>`;
+  }).join("")}</dl>`;
+}
 const action = (name, label, primary = false, extra = "") => `<button type="button" class="button button--${primary ? "primary" : "secondary"}" data-action="${name}" ${extra}>${e(label)}</button>`;
 const capacityErrors = new Set(["PARKING_FULL", "HUB_UNAVAILABLE", "PARKING_RECONCILIATION_REQUIRED"]);
 
@@ -37,6 +47,7 @@ export function mount(root, { store, api, viewer, query }) {
   let busy = false;
   let active = true;
   let detailGeneration = 0;
+  let displayed;
 
   root.innerHTML = '<div class="parking-page" data-parking></div><div data-charging-status></div>';
   const page = root.querySelector("[data-parking]");
@@ -63,13 +74,13 @@ export function mount(root, { store, api, viewer, query }) {
     const selectedVehicle = state.privateVehicles.find(vehicle => vehicle.vehicleId === draft.vehicleId);
     const photo = vehiclePhoto(selectedVehicle, "parking-vehicle-photo");
     const summary = review;
-    return `<div class="parking-layout">
+    return `<div class="parking-layout" data-parking-view>
       <form class="card parking-form" data-form="review" novalidate>
         <h2>Choose your Hub</h2>
         <div class="hub-picker">${state.hubs.map(item => {
-          const capacity = item.parkingDiscrepancy ? "Occupancy under verification"
-            : (item.parkingAdmissionFree ?? item.parkingFree) + " spaces available for arrivals now";
-          return `<button type="button" class="hub-choice ${draft.hubId === item.id ? "is-selected" : ""}" data-action="hub" data-id="${e(item.id)}" aria-pressed="${draft.hubId === item.id}" ${item.status !== "Operational" ? "disabled" : ""}><strong>${e(item.name)}</strong><small>${e(item.area)}</small><span>${e(item.status === "Operational" ? capacity : item.status)}</span></button>`;
+          const free = item.parkingAdmissionFree ?? item.parkingFree;
+          const capacity = item.parkingDiscrepancy ? "Verifying occupancy" : `${free} ${free === 1 ? "space" : "spaces"} free now`;
+          return `<button type="button" class="hub-choice" data-action="hub" data-id="${e(item.id)}" aria-pressed="${draft.hubId === item.id}" ${item.status !== "Operational" ? "disabled" : ""}><strong>${e(item.name)}</strong><span>${e(item.status === "Operational" ? capacity : item.status)}</span></button>`;
         }).join("")}</div>
         <p class="parking-field-error">${e(errors.hubId ?? "")}</p>
         <h2>Plan your visit</h2>
@@ -81,16 +92,17 @@ export function mount(root, { store, api, viewer, query }) {
           ${photo}
           ${filterPicker({ name: "vehicleId", label: "Private electric vehicle", value: draft.vehicleId,
             icon: "CAR", required: true, error: errors.vehicleId,
-            choices: state.privateVehicles.map(vehicle => [vehicle.vehicleId, `${vehicle.name} · ${vehicle.batteryLevel}% battery`, vehicle.vehicleType]) })}
+            choices: state.privateVehicles.map(vehicle => [vehicle.vehicleId, vehicle.name, vehicle.vehicleType,
+              { charge: vehicle.batteryLevel }]) })}
         </div>
         ${photo ? vehiclePhotoCredits() : ""}
         <div class="parking-actions"><button class="button button--primary" ${busy ? "disabled" : ""} type="submit">${busy ? "Checking…" : "Review availability"}</button></div>
       </form>
       <aside class="card parking-summary" aria-label="Reservation summary">
-        <div class="parking-summary__head"><p class="eyebrow">Your visit</p><h2>Reservation summary</h2></div>
+        <header class="parking-summary__head"><p>Reservation summary</p><h2>${e(hub?.name ?? "Choose a Hub")}</h2></header>
         <div class="parking-summary__body">
-          <h3>${e(hub?.name ?? "Choose a Hub")}</h3>
-          ${detailRows([["Vehicle", vehicleName(state, draft.vehicleId)], ["Arrival", draft.arrivalTime.replace("T", " ") + " ICT"], ["Departure", draft.departureTime.replace("T", " ") + " ICT"]])}
+          ${visitWindow(draft.arrivalTime + ":00+07:00", draft.departureTime + ":00+07:00")}
+          ${detailRows([["Vehicle", vehicleName(state, draft.vehicleId)]])}
           ${summary ? `<div class="parking-notice ${summary.available ? "" : "parking-notice--warning"}">${summary.available ? "Available across all " + summary.slots.length + " slots." : "Full at " + e(timeLabel(summary.blockedSlot)) + ". Choose another Hub or interval."}</div>
             <p class="parking-deadline">Check in before <strong>${e(timeLabel(summary.expiresAt))}</strong></p>
             ${summary.available ? action("confirm", "Confirm booking", true, busy || service.pending() ? "disabled" : "") : ""}
@@ -114,13 +126,13 @@ export function mount(root, { store, api, viewer, query }) {
     const bookings = state.parkingReservations.filter(booking => filter === "All" || booking.status === filter);
     const statusFilter = filterPicker({ name: "filter", label: "Status", value: filter,
       choices: ["All", "Confirmed", "Checked In", "Completed", "Cancelled", "Expired"].map(status => [status, status]) });
-    return `<section class="card parking-form"><div class="parking-section-heading"><h2>My bookings</h2>${statusFilter}</div>
+    return `<section class="card parking-form" data-parking-view><div class="parking-section-heading"><h2>My bookings</h2>${statusFilter}</div>
       ${bookings.length ? `<div class="parking-booking-list">${bookings.map(booking => `<article class="parking-booking"><div><h3>${e(hubName(state, booking.hubId))}</h3><p>${e(vehicleName(state, booking.vehicleId))}</p><p class="records-meta">${e(timeLabel(booking.arrivalTime))} → ${e(timeLabel(booking.departureTime))}</p><small class="parking-reference">${e(booking.reservationId)}</small></div><div class="parking-booking-actions">${badge(booking.status, tone(booking.status))}${action("open", "View ticket", false, `data-id="${e(booking.reservationId)}"`)}</div></article>`).join("")}</div>` : '<div class="parking-empty"><h3>No matching bookings</h3><p>Choose another filter or reserve your next visit.</p></div>'}
     </section>`;
   }
   function ticketContent(state) {
     const lookup = `<form class="parking-lookup" data-form="lookup"><label class="field"><span>Parking ticket reference</span><input name="reference" value="${e(selectedId ?? "")}" placeholder="Paste your booking reference" required></label><button class="button button--secondary">Open ticket</button></form>`;
-    if (!details) return `<section class="card parking-form"><h2>My parking ticket</h2>${lookup}<p class="records-meta">${busy ? "Loading current booking…" : "Open a booking or enter your ticket reference."}</p></section>`;
+    if (!details) return `<section class="card parking-form" data-parking-view><h2>My parking ticket</h2>${lookup}<p class="records-meta">${busy ? "Loading current booking…" : "Open a booking or enter your ticket reference."}</p></section>`;
     const booking = details;
     const visit = booking.session;
     const requests = state.chargingRequests.filter(request => request.parkingReservationId === selectedId);
@@ -135,10 +147,11 @@ export function mount(root, { store, api, viewer, query }) {
     const hub = getHubStatus(state.hubs, booking.hubId);
     const bookedVehicle = state.privateVehicles.find(vehicle => vehicle.vehicleId === booking.vehicleId);
     const showDirections = confirmed && now < Date.parse(booking.expiresAt) && hub;
-    return `<section class="card parking-form">
-      <div class="parking-section-heading"><div><p class="eyebrow">Parking ticket</p><h2>${e(hubName(state, booking.hubId))}</h2></div>${badge(booking.status, tone(booking.status))}</div>
-      <p class="parking-reference">${e(booking.reservationId)}</p>
-      ${detailRows([["Vehicle", vehicleName(state, booking.vehicleId)], ["Arrival", timeLabel(booking.arrivalTime)], ["Departure", timeLabel(booking.departureTime)], ["Check-in deadline", timeLabel(booking.expiresAt)],
+    return `<div class="parking-ticket-layout" data-parking-view><section class="card parking-ticket">
+      <header class="parking-summary__head parking-ticket__head"><div><p>Parking ticket</p><h2>${e(hubName(state, booking.hubId))}</h2><small class="parking-reference">${e(booking.reservationId)}</small></div>${badge(booking.status, tone(booking.status))}</header>
+      <div class="parking-ticket__body">
+      ${visitWindow(booking.arrivalTime, booking.departureTime)}
+      ${detailRows([["Vehicle", vehicleName(state, booking.vehicleId)], ["Check-in deadline", timeLabel(booking.expiresAt)],
         ...(visit ? [["Parking space", visit.parkingSpaceId], ["Actual arrival", timeLabel(visit.actualArrival)], ["Actual departure", timeLabel(visit.actualDeparture)]] : []),
         ...(booking.expiredAt ? [["Expired at", timeLabel(booking.expiredAt)], ["Reason", booking.expiryReason]] : [])])}
       ${confirmed ? `<p class="parking-notice">Check-in opens at ${e(timeLabel(booking.arrivalTime))} and closes at ${e(timeLabel(booking.expiresAt))}.</p>` : ""}
@@ -154,22 +167,39 @@ export function mount(root, { store, api, viewer, query }) {
         ${confirmed ? action("prepare-checkIn", "Check in", true, !canCheckIn ? "disabled" : "") + action("prepare-cancel", "Cancel booking", false, !canCancel ? "disabled" : "") : ""}
         ${parked ? action("prepare-checkOut", "Check out", true) : ""}${action("refresh", "Refresh details")}</div>`}
       <details class="parking-ticket-lookup"><summary>Open another ticket</summary>${lookup}</details>
+      </div>
     </section>
     ${showDirections ? `<section class="card parking-form parking-ticket-directions"><h2>Directions to your Hub</h2>
       ${hubDirections(hub, state.hubs, { travelMode: vehicleTravelMode(bookedVehicle?.vehicleType), nearby: false })}
-    </section>` : ""}`;
+    </section>` : ""}</div>`;
   }
   function render() {
     if (!active) return;
     const state = store.readSnapshot();
+    const focused = document.activeElement;
+    const control = page.contains(focused) && focused.closest('button[data-action="tab"], button[data-action="hub"]');
+    const ticket = tab === "ticket" && details ? `${selectedId}:${details.status}` : null;
     renderWithHubMap(page, `${pageHeader("Parking & Private EV", "Your space. Your schedule.", "Choose a campus Hub and reserve parking for your whole visit.",
       `<span class="parking-clock">Demo · ${e(timeLabel(state.demoTime))}</span>`)}
-      <nav class="parking-tabs" aria-label="Parking views">${[["reserve", "Reserve parking"], ["ticket", "My parking ticket"], ["bookings", "My bookings"]].map(([name, label]) => `<button type="button" data-action="tab" data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${label}</button>`).join("")}</nav>
+      <nav class="tab-rail parking-tabs" aria-label="Parking views">${[["reserve", "Reserve parking"], ["ticket", "My parking ticket"], ["bookings", "My bookings"]].map(([name, label]) => `<button type="button" data-action="tab" data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${label}</button>`).join("")}</nav>
       <p class="parking-feedback ${failed ? "parking-feedback--error" : ""}" role="${failed ? "alert" : "status"}">${e(message)}</p>
       ${service.pending() ? `<div class="parking-notice parking-notice--warning"><p>A submission still needs confirmation from the database.</p>${action("resolve", "Resolve previous submission", false, busy ? "disabled" : "")}</div>` : ""}
       ${tab === "reserve" ? reserveContent(state) : tab === "bookings" ? bookingList(state) : ticketContent(state)}`);
     if (busy) page.querySelectorAll("button, [data-form=review] input, [data-form=review] select")
       .forEach(control => { if (!control.closest("[data-hub-map]")) control.disabled = true; });
+    if (control) {
+      const { action: name, id, tab: view } = control.dataset;
+      [...page.querySelectorAll(`button[data-action="${name}"]`)]
+        .find(button => button.dataset.id === id && button.dataset.tab === view)?.focus({ preventScroll: true });
+    }
+    if (displayed) {
+      if (ticket && ticket !== displayed.ticket) revealPanel(page.querySelector(".parking-ticket"));
+      else if (tab !== displayed.tab) revealPanel(page.querySelector("[data-parking-view]"));
+      else if (draft.hubId !== displayed.hubId || (review && review !== displayed.review)) {
+        revealPanel(page.querySelector(".parking-summary"));
+      }
+    }
+    displayed = { tab, ticket, hubId: draft.hubId, review };
     chargingRoot.hidden = tab !== "ticket" && tab !== "bookings";
   }
   async function loadDetails(id) {

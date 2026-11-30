@@ -1,9 +1,16 @@
+@property --now {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
 .charging-page {
   --charging-gap: 12px;
-  --charging-radius: 10px;
+  --charging-radius: var(--radius-card);
   --charging-lane-width: 180px;
-  --charging-grid-line: #e8eef3;
-  --charging-now: #be123c;
+  --charging-grid-line: var(--color-border);
+  --charging-now: var(--color-primary-dark);
+  --charging-fault: #be123c;
   display: grid;
   gap: var(--charging-gap);
   min-width: 0;
@@ -26,6 +33,7 @@
   align-items: end;
   gap: 10px 16px;
   padding: 10px 14px 12px;
+  background: var(--color-surface-muted);
 }
 
 .charging-page :is(.charging-scope, .charging-date-controls, .charging-point-controls) {
@@ -35,7 +43,7 @@
 }
 
 .charging-page :is(.charging-scope label, .charging-date-controls label, .charging-point-controls > span) {
-  color: #475569;
+  color: var(--color-muted);
   font-size: 12px;
   font-weight: 650;
 }
@@ -55,12 +63,13 @@
   grid-template-columns: minmax(260px, 1.6fr) minmax(0, 2fr);
   gap: 20px;
   padding: 14px 16px;
+  background: var(--color-surface-muted);
 }
 .charging-page .charging-capacity-main { display: grid; align-content: center; gap: 9px; }
 .charging-page .charging-capacity-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .charging-page .charging-capacity-title strong { color: var(--color-text); font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
-.charging-page .charging-capacity-bar { display: flex; gap: 3px; height: 9px; border-radius: 4px; overflow: hidden; background: #f1f5f9; }
-.charging-page .charging-capacity--available { background: #a7e5ce; }
+.charging-page .charging-capacity-bar { display: flex; gap: 3px; height: 9px; border-radius: 4px; overflow: hidden; background: var(--color-frame); }
+.charging-page .charging-capacity--available { background: var(--color-primary); }
 .charging-page .charging-capacity--assigned { background: #c6e6fa; }
 .charging-page .charging-capacity--fault { background: #e11d48; }
 .charging-page .charging-capacity-key { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 0; padding: 0; list-style: none; color: #475569; font-size: 12px; }
@@ -107,6 +116,7 @@
   padding: 2px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
+  background: var(--color-frame);
 }
 .charging-page .charging-point-filters button {
   min-height: 38px;
@@ -117,11 +127,12 @@
   color: #475569;
   font-size: 12px;
   font-weight: 650;
+  transition: border-color var(--motion-ui) var(--ease-out), background-color var(--motion-ui) var(--ease-out);
 }
-.charging-page .charging-point-filters button:hover { background: #f8fafc; }
+.charging-page .charging-point-filters button:hover { background: var(--color-surface-muted); }
 .charging-page .charging-point-filters button[aria-pressed="true"] {
-  border-color: #a7f3d0;
-  background: var(--color-primary-soft);
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
   color: var(--color-primary-dark);
 }
 .charging-page .charging-point-filters small { margin-left: 2px; color: var(--color-muted); font-size: 11px; }
@@ -145,6 +156,8 @@
 .charging-page .charging-key--planned { border: 1px dashed #5d798b; background: #f8fbfc; }
 .charging-page .charging-key--history { background: #cbd5e1; }
 .charging-page .charging-key--fault { background: #e11d48; }
+.charging-page .charging-timeline-panel { border-color: var(--color-control-border); }
+.charging-page .charging-timeline-panel .charging-panel-head { padding-block: 13px; }
 
 .charging-page .charging-workspace,
 .charging-page .charging-session-rail { display: grid; align-items: start; gap: var(--charging-gap); min-width: 0; }
@@ -152,7 +165,7 @@
   .charging-page .charging-workspace--detail { grid-template-columns: minmax(0, 1fr) 272px; }
 }
 .charging-page .charging-timeline-scroll { max-height: 410px; overflow: auto; border-radius: 0 0 var(--charging-radius) var(--charging-radius); }
-.charging-page .charging-timeline-scroll:focus-visible { outline: 2px solid var(--color-info); outline-offset: -2px; }
+.charging-page .charging-timeline-scroll:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: -2px; }
 .charging-page .charging-timeline { min-width: 650px; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .charging-page .charging-axis,
@@ -162,12 +175,12 @@
   border-top: 1px solid var(--color-border);
 }
 
-.charging-page .charging-axis { position: sticky; z-index: 4; top: 0; color: #475569; background: #f8fafc; }
+.charging-page .charging-axis { position: sticky; z-index: 4; top: 0; color: var(--color-forest); background: var(--color-frame); }
 .charging-page .charging-point-group {
   padding: 5px 14px;
   border-block-start: 1px solid var(--color-border);
-  background: #f8fafc;
-  color: #475569;
+  background: var(--color-surface-muted);
+  color: var(--color-forest);
   font-weight: 700;
 }
 .charging-page .charging-point-group span { position: sticky; left: 14px; }
@@ -181,13 +194,13 @@
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-.charging-page .charging-axis .charging-lane-label { background: #f8fafc; font-size: 14px; }
+.charging-page .charging-axis .charging-lane-label { background: var(--color-frame); font-size: 14px; }
 .charging-page .charging-lane-label strong { color: var(--color-text); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .charging-page .charging-lane-label span { display: flex; align-items: center; gap: 5px; color: #475569; }
 .charging-page .charging-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--color-primary); }
 .charging-page .charging-dot--scheduled { background: var(--color-info); }
 .charging-page .charging-dot--suspended { background: #a16207; }
-.charging-page .charging-dot--fault { background: var(--charging-now); }
+.charging-page .charging-dot--fault { background: var(--charging-fault); }
 
 .charging-page .charging-axis-track,
 .charging-page .charging-track { position: relative; }
@@ -220,7 +233,7 @@
   z-index: 2;
   inset-block: 0;
   left: var(--now);
-  width: 1px;
+  width: 2px;
   background: var(--charging-now);
   pointer-events: none;
   content: "";

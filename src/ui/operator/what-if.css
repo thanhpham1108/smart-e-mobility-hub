@@ -7,21 +7,10 @@
 .what-if-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .what-if-heading h1 { margin: 0; font-size: var(--page-title-size); line-height: 1.15; }
 .what-if-heading p { margin-top: 4px; color: var(--color-muted); font-size: 14px; }
-.what-if-nav { display: flex; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--color-border); }
-.what-if-nav button {
-  min-height: 40px;
-  padding: 7px 2px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--color-muted);
-  font-size: 14px;
-  font-weight: 650;
-}
-.what-if-nav button[aria-current="page"] { color: var(--color-primary-dark); border-bottom-color: var(--color-primary); }
+.what-if-nav { margin-block: 2px; }
 .what-if-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); align-items: start; gap: 14px; }
 .what-if-stack { display: grid; min-width: 0; gap: 14px; }
-.what-if-page .records-panel { padding: 16px 18px; }
+.what-if-page .records-panel { padding: 18px 20px; }
 .what-if-page .records-panel h2 { margin-bottom: 14px; font-size: 17px; }
 .what-if-page .records-panel h3 { font-size: 15px; overflow-wrap: anywhere; }
 
@@ -54,8 +43,8 @@
 .what-if-list > li:last-child { padding-bottom: 0; }
 .what-if-list-copy { display: grid; min-width: 0; justify-items: start; gap: 4px; overflow-wrap: anywhere; }
 .what-if-list > li > .button { min-height: 36px; padding: 5px 10px; }
-.what-if-conditions { display: flex; flex-wrap: wrap; gap: 5px; color: #334155; font-size: 12px; }
-.what-if-conditions li { padding: 2px 7px; border-radius: 4px; background: #f1f5f9; overflow-wrap: anywhere; }
+.what-if-conditions { display: flex; flex-wrap: wrap; gap: 5px; color: var(--color-forest); font-size: 12px; }
+.what-if-conditions li { padding: 3px 8px; border-radius: var(--radius-control); background: var(--color-frame); overflow-wrap: anywhere; }
 .what-if-review, .what-if-comparison { display: grid; gap: 12px; }
 .what-if-page form[data-operation="what-if.compare"] .field { flex: 1 1 220px; max-width: none; }
 .what-if-review > p { font-size: 14px; }
@@ -65,11 +54,19 @@
 .what-if-context { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 12px 0; }
 .what-if-context dt { color: var(--color-muted); font-size: 12px; }
 .what-if-context dd { margin: 0; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
-.what-if-result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; border: 1px solid var(--color-border); border-radius: 8px; }
-.what-if-result-metrics div { display: grid; gap: 4px; padding: 9px 12px; }
+.what-if-result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.what-if-result-metrics div { display: grid; align-content: start; gap: 4px; padding: 10px 12px; }
 .what-if-result-metrics div + div { border-left: 1px solid var(--color-border); }
 .what-if-result-metrics span { color: var(--color-muted); font-size: 12px; }
-.what-if-result-metrics strong { color: var(--color-text); font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.what-if-result-metrics strong { color: var(--color-primary-dark); font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.what-if-occupancy { display: grid; gap: 9px; margin: 16px 0; padding: 14px; border-radius: var(--radius-control); background: var(--color-frame); }
+.what-if-occupancy h3 { margin: 0; }
+.what-if-occupancy-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 3.25rem; gap: 8px; align-items: center; font-size: 13px; }
+.what-if-occupancy-row strong { text-align: end; font-variant-numeric: tabular-nums; }
+.what-if-occupancy-track { block-size: 9px; border-radius: 10px; background: var(--color-surface); overflow: hidden; }
+.what-if-occupancy-track i { display: block; height: 100%; border-radius: inherit; transform-origin: left; }
+.what-if-occupancy-baseline { background: var(--color-control-border); }
+.what-if-occupancy-projected { background: var(--color-primary); }
 
 .what-if-table-scroll { max-width: 100%; overflow-x: auto; margin: 12px 0 8px; }
 .what-if-table { width: 100%; min-width: 390px; border-collapse: collapse; font-size: 13px; }

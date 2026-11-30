@@ -1,3 +1,5 @@
+import { reducedMotion } from "./motion.js";
+
 const routeModes = {
   walking: "pedestrian",
   driving: "auto",
@@ -91,16 +93,34 @@ export function mountRouteGuide(slot, map, { Marker, LngLatBounds }, destination
   const stepList = instructions.querySelector("ol");
   const refit = slot.querySelector(".hub-street-map__overview");
   const sourceId = "hub-directions";
+  const outlineId = sourceId + "-outline";
+  const routeColor = getComputedStyle(slot).getPropertyValue("--color-primary-dark").trim();
   const origin = document.createElement("span");
   origin.className = "hub-street-map__marker hub-street-map__marker--origin";
   origin.title = "Your location";
   const originMarker = new Marker({ element: origin });
   let routeBounds;
   let request;
+  let traceFrame;
+
+  function traceRoute() {
+    cancelAnimationFrame(traceFrame);
+    const layers = [[outlineId, "#ffffff"], [sourceId, routeColor]];
+    const started = performance.now();
+    function draw(now) {
+      const progress = reducedMotion() ? 1 : Math.max(.001, (now - started) / 650);
+      for (const [layer, color] of layers) {
+        map.setPaintProperty(layer, "line-gradient", progress >= 1 ? null
+          : ["step", ["line-progress"], color, progress, "rgba(0,0,0,0)"]);
+      }
+      if (progress < 1) traceFrame = requestAnimationFrame(draw);
+    }
+    draw(started);
+  }
 
   trigger.disabled = false;
   refit.addEventListener("click", () => {
-    if (routeBounds) map.fitBounds(routeBounds, { padding: 42, maxZoom: 17, duration: 0 });
+    if (routeBounds) map.fitBounds(routeBounds, { padding: 42, maxZoom: 17, linear: true, duration: reducedMotion() ? 0 : 480 });
   });
   trigger.addEventListener("click", async () => {
     request = new AbortController();
@@ -114,19 +134,21 @@ export function mountRouteGuide(slot, map, { Marker, LngLatBounds }, destination
       status.textContent = "Finding a route…";
       timeout = setTimeout(() => request.abort(), 12000);
       const route = await fetchRoute(location, destination, mode, signal);
+      if (signal.aborted) return;
       const start = [location.longitude, location.latitude];
       const line = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.coordinates } };
       const source = map.getSource(sourceId);
       if (source) {
         source.setData(line);
       } else {
-        map.addSource(sourceId, { type: "geojson", data: line });
+        map.addSource(sourceId, { type: "geojson", data: line, lineMetrics: true });
         const layout = { "line-cap": "round", "line-join": "round" };
-        map.addLayer({ id: sourceId + "-outline", source: sourceId, type: "line", layout,
+        map.addLayer({ id: outlineId, source: sourceId, type: "line", layout,
           paint: { "line-color": "#ffffff", "line-width": 8 } });
         map.addLayer({ id: sourceId, source: sourceId, type: "line", layout,
-          paint: { "line-color": "#1559d5", "line-width": 5 } });
+          paint: { "line-color": routeColor, "line-width": 5 } });
       }
+      traceRoute();
       originMarker.setLngLat(start).addTo(map);
       routeBounds = route.coordinates.reduce((bounds, point) => bounds.extend(point),
         new LngLatBounds(start, start).extend(destination));
@@ -156,5 +178,8 @@ export function mountRouteGuide(slot, map, { Marker, LngLatBounds }, destination
       trigger.disabled = false;
     }
   });
-  return () => request?.abort();
+  return () => {
+    request?.abort();
+    cancelAnimationFrame(traceFrame);
+  };
 }

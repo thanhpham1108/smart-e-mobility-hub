@@ -1,5 +1,5 @@
 .hub-filters, .hub-detail, .hub-map-card { padding: 1.125rem; box-shadow: none; }
-.hub-filter-form, .hub-results { display: grid; gap: 1rem; min-width: 0; }
+.hub-filter-form { display: grid; gap: 0.875rem; min-width: 0; }
 .hub-filter-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(8rem, 1fr); gap: 0.75rem; }
 .hub-filter-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 0.75rem; }
 .hub-service-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
@@ -14,8 +14,15 @@
 .hub-service-filters label:has(input:checked) { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary-dark); }
 .hub-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .hub-filter-note { margin: 0; color: var(--color-muted); }
-.hub-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(23rem, 0.92fr); gap: 1rem; align-items: start; }
-.hub-results-card { min-width: 0; box-shadow: none; }
+.hub-workspace {
+  display: grid;
+  grid-template: "map list" auto "detail list" 1fr / minmax(0, 1.6fr) minmax(19rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.hub-workspace:not(:has(.hub-map-card)) { grid-template-areas: "detail list"; grid-template-rows: auto; }
+.hub-map-card { grid-area: map; min-width: 0; background: var(--color-surface-muted); }
+.hub-results-card { grid-area: list; min-width: 0; box-shadow: none; }
 .hub-results-card > header, .hub-map-card > header {
   display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
 }
@@ -24,9 +31,10 @@
 .hub-results-card > ul, .hub-batteries ul { list-style: none; margin: 0; padding: 0; }
 .hub-results-card li + li, .hub-batteries li + li { border-top: 1px solid var(--color-border); }
 .hub-result-row {
-  display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 0.75rem;
+  display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 62px; gap: 0.75rem;
   padding: 0.75rem 1.125rem; text-align: left; background: var(--color-surface);
-  border: 0; border-inline-start: 3px solid transparent;
+  border: 0; border-inline-start: 3px solid transparent; color: var(--color-text);
+  transition: background-color var(--motion-ui) var(--ease-out), border-color var(--motion-ui) var(--ease-out);
 }
 .hub-results-card li:last-child .hub-result-row { border-end-end-radius: var(--radius-card); border-end-start-radius: var(--radius-card); }
 .hub-result-row:hover { background: var(--color-bg); }
@@ -37,7 +45,7 @@
 .hub-result-name > span, .hub-result-meta small { color: var(--color-muted); font-size: 0.813rem; }
 .hub-result-meta { flex: none; justify-items: end; }
 .hub-empty { margin: 0; padding: 1.125rem; color: var(--color-muted); }
-.hub-detail { display: grid; gap: 0.875rem; }
+.hub-detail { grid-area: detail; display: grid; gap: 0.875rem; }
 .hub-detail-head { display: flex; justify-content: space-between; align-items: start; gap: 0.65rem; }
 .hub-detail-head h2 { font-size: 1.4rem; line-height: 1.2; }
 .hub-detail-head .eyebrow { margin: 0 0 0.375rem; }
@@ -47,7 +55,7 @@
 .hub-stale { padding: 0.6rem 0.75rem; background: var(--color-bg); border-inline-start: 3px solid var(--color-warning); }
 .hub-capacity {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; overflow: hidden;
-  border: 1px solid var(--color-border); border-radius: var(--radius-control);
+  border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface-muted);
 }
 .hub-capacity > div { min-width: 0; padding: 0.75rem; }
 .hub-capacity > div + div { border-left: 1px solid var(--color-border); }
@@ -60,7 +68,8 @@
 .hub-batteries small { display: block; color: var(--color-muted); }
 .hub-batteries p { margin: 0; }
 .hub-map-card .hub-street-map { margin-top: 0.75rem; }
-.hub-profile { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1rem; max-width: 58rem; }
+.hub-profile { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1rem; max-width: 58rem; align-items: start; }
+.hub-profile .records-panel:first-child { background: var(--color-surface-muted); }
 .hub-profile .records-form { display: grid; gap: 0.75rem; max-width: 28rem; }
 .hub-profile .records-form .field { max-width: none; }
 .hub-profile .records-form button { justify-self: start; }
@@ -69,10 +78,11 @@
 .hub-identity dd { margin: 0.25rem 0 0; font-weight: 650; }
 
 @media (max-width: 52rem) {
-  .hub-workspace, .hub-profile { grid-template-columns: minmax(0, 1fr); }
-  .hub-detail { grid-row: 1; }
+  .hub-workspace, .hub-workspace:not(:has(.hub-map-card)) { display: flex; flex-direction: column; align-items: stretch; }
+  .hub-profile { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 36rem) {
-  .hub-filter-fields { grid-template-columns: minmax(0, 1fr); }
+  .hub-filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hub-filter-fields > :first-child { grid-column: 1 / -1; }
   .hub-capacity > div { padding: 0.5rem; }
 }

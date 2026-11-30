@@ -9,6 +9,7 @@ import { mount as mountSimulation } from "../ui/operator/pages/simulation.js";
 import { studentShell } from "../ui/student/shell.js";
 import { operatorShell } from "../ui/operator/shell.js";
 import { escapeHtml } from "../ui/shared/components.js";
+import { revealPanel } from "../ui/shared/motion.js";
 import { routeData } from "./backend.js";
 
 const routes = {
@@ -63,7 +64,7 @@ export function startRouter(root, createDemoApi) {
     const feedback = root.querySelector("[data-demo-feedback]");
     const show = message => { if (feedback) feedback.textContent = message; };
     const showError = message => { page.innerHTML = `<p role="alert">${escapeHtml(message)}</p>`; };
-    page.innerHTML = '<p role="status">Loading from SmartHub…</p>';
+    page.innerHTML = '<p class="workspace-loading" role="status">Loading from SmartHub…</p>';
     root.querySelector("[data-menu-toggle]")?.addEventListener("click", event => {
       event.currentTarget.setAttribute("aria-expanded", String(root.querySelector("#operator-navigation").classList.toggle("is-open")));
     });
@@ -94,7 +95,11 @@ export function startRouter(root, createDemoApi) {
         timeElement.dateTime = state.demoTime;
         timeElement.textContent = dateTime.format(new Date(state.demoTime));
       }
-      if (!mounted) { mounted = true; unmount = mount(page, { store, api, viewer, screen, recordId, query }) ?? unmount; }
+      if (!mounted) {
+        mounted = true;
+        unmount = mount(page, { store, api, viewer, screen, recordId, query }) ?? unmount;
+        revealPanel(page.querySelector("[data-route-reveal]") ?? page.querySelector(".page-header, .what-if-heading, h1"));
+      }
     });
     clean = () => { stop(); unmount(); store.dispose(); };
     controls.forEach(button => { button.disabled = false; });

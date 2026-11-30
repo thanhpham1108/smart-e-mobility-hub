@@ -1,5 +1,6 @@
 import { badge } from "../../shared/components.js";
 import { filterPicker } from "../../shared/filter-picker.js";
+import { playMotion, revealPanel } from "../../shared/motion.js";
 import { actionForm, button, e, input, mountRecords, panel, timeLabel } from "../../shared/records.js";
 import {
   compareRuns, conditionLabel, conditionSpecs, conditionsOf, defaultDraft,
@@ -139,6 +140,18 @@ function recommendations(run, liveHub) {
     <p class="records-meta">These are suggestions for operator review.</p>`);
 }
 
+function occupancyChart(run) {
+  const bars = [["baseline", "Baseline"], ["projected", "Projected"]]
+    .map(([side, label]) => [side, label, metricValue(run, "parkingUtilization", side)]);
+  if (!bars.every(([, , value]) => Number.isFinite(value))) return "";
+  return `<section class="what-if-occupancy" aria-label="Parking occupancy">
+    <h3>Parking occupancy</h3>
+    ${bars.map(([kind, label, value]) => `<div class="what-if-occupancy-row"><span>${label}</span>
+      <span class="what-if-occupancy-track" aria-hidden="true"><i class="what-if-occupancy-${kind}" style="width:${Math.min(100, Math.max(0, value))}%"></i></span>
+      <strong>${formatMetric(value, "%")}</strong></div>`).join("")}
+  </section>`;
+}
+
 function resultsPanel(runs, scenarios, hubs, hubName, memory) {
   const run = runs.find(item => item.runId === memory.runId) ?? runs[0];
   const scenarioName = id => scenarios.find(scenario => scenario.scenarioId === id)?.name ?? id;
@@ -152,7 +165,7 @@ function resultsPanel(runs, scenarios, hubs, hubName, memory) {
   const scenario = scenarios.find(item => item.scenarioId === run.scenarioId);
   const completed = run.status === "Completed" && run.metrics;
   const comparison = completed ? compareRuns(run, null, scenario, null) : null;
-  const headline = completed ? `<div class="what-if-result-metrics">${[
+  const headline = completed ? `<div class="what-if-result-metrics" data-result-id="${e(run.runId)}">${[
     ["unserved", "Unserved requests", ""], ["availableCharging", "Free charging points", ""],
     ["parkingUtilization", "Parking occupancy", "%"]
   ].map(([key, label, unit]) => `<div><span>${label}</span><strong>${formatMetric(metricValue(run, key, "projected"), unit)}</strong></div>`).join("")}</div>` : "";
@@ -165,7 +178,7 @@ function resultsPanel(runs, scenarios, hubs, hubName, memory) {
       ${runContext(run, scenario, hubName)}
       ${scenario ? conditionList(scenario) : ""}
       ${scenario?.assumptions ? `<p class="records-meta">Assumptions: ${e(scenario.assumptions)}</p>` : ""}
-      ${headline}
+      ${headline}${completed ? occupancyChart(run) : ""}
       ${comparison ? `${comparison.warnings.length ? `<p class="what-if-warning">${e(comparison.warnings[0])}</p>` : ""}
         ${metricTable(comparison.rows, "Simulated", "Baseline")}
         ${run.metrics.modelVersion === 2 ? '<p class="records-meta">Charging uses 60-minute new sessions and rejects full arrivals immediately. Existing commitments hold through the horizon unless interrupted.</p>' : ""}
@@ -194,7 +207,7 @@ function comparisonPanel(completed, scenarios, hubName, memory) {
       choices, value: memory.comparison?.first, required: true })
       + filterPicker({ name: "second", label: "Compare with", icon: "runs", value: memory.comparison?.second,
         choices: [["baseline", "Its captured baseline"], ...choices], required: true }), "Compare")}
-    ${comparison ? `<div class="what-if-comparison">
+    ${comparison ? `<div class="what-if-comparison" data-comparison="${e(first.runId)}:${e(second?.runId ?? "baseline")}">
       ${comparison.warnings.length ? `<ul class="what-if-warning">${comparison.warnings.map(warning => `<li>${e(warning)}</li>`).join("")}</ul>` : ""}
       <div class="what-if-comparison-context"><section><h3>${e(runName(first))}</h3>
         ${runContext(first, runsByScenario.get(first.scenarioId), hubName)}</section>
@@ -212,6 +225,9 @@ const readOnly = message => ({ ok: true, readOnly: true, message });
 
 export function mount(root, context) {
   let draftData;
+  let previousView;
+  let previousResult;
+  let previousComparison;
   const captureDraft = event => {
     const form = event.target.closest('form[data-operation="what-if.review"]');
     if (form) draftData = Object.fromEntries(new FormData(form));
@@ -223,16 +239,16 @@ export function mount(root, context) {
     if (draftData) memory.draft = draftData;
     const hubName = id => hubs.find(hub => hub.id === id)?.name ?? id ?? "—";
     const completed = runs.filter(run => run.status === "Completed" && run.metrics);
-    return `<div class="what-if-page">
+    return `<div class="what-if-page" data-what-if-view="${view}">
       <header class="what-if-heading"><div><h1>What-if Simulation</h1>
         <p>Explore how demand or outages could affect a Hub using a saved snapshot.</p></div>
         ${badge("Simulation only", "info")}</header>
-      <nav aria-label="What-if views" class="what-if-nav">${views.map(([id, label]) =>
+      <nav aria-label="What-if views" class="tab-rail what-if-nav">${views.map(([id, label]) =>
         `<button type="button" data-operation="what-if.view" data-input='{"view":"${id}"}'
           aria-current="${view === id ? "page" : "false"}">${label}</button>`).join("")}</nav>
-      ${view === "setup" ? `<div class="what-if-layout">${configurePanel(hubs, memory)}${scenarioList(scenarios, hubName)}</div>`
+      <div data-what-if-content>${view === "setup" ? `<div class="what-if-layout">${configurePanel(hubs, memory)}${scenarioList(scenarios, hubName)}</div>`
         : view === "results" ? resultsPanel(runs, scenarios, hubs, hubName, memory)
-        : comparisonPanel(completed, scenarios, hubName, memory)}
+        : comparisonPanel(completed, scenarios, hubName, memory)}</div>
     </div>`;
   }, {
     "what-if.view"({ view }, { memory }) {
@@ -284,6 +300,23 @@ export function mount(root, context) {
       memory.comparison = { first, second: second === "baseline" ? null : second };
       return readOnly("Comparison updated.");
     }
+  }, () => {
+    const view = root.querySelector("[data-what-if-view]").dataset.whatIfView;
+    const result = root.querySelector("[data-result-id]");
+    const comparison = root.querySelector("[data-comparison]");
+    if (result && result.dataset.resultId !== previousResult) {
+      revealPanel(result);
+      for (const bar of root.querySelectorAll(".what-if-occupancy-track > i")) {
+        playMotion(bar, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 420);
+      }
+    } else if (comparison && comparison.dataset.comparison !== previousComparison) {
+      revealPanel(comparison);
+    } else if (previousView && view !== previousView) {
+      revealPanel(root.querySelector("[data-what-if-content]"));
+    }
+    previousView = view;
+    previousResult = result?.dataset.resultId;
+    previousComparison = comparison?.dataset.comparison;
   });
   return () => {
     root.removeEventListener("input", captureDraft);

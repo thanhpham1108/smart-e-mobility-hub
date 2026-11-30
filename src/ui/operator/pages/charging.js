@@ -1,5 +1,7 @@
+import { chargeIndicator } from "../../shared/charge-indicator.js";
 import { badge, escapeHtml } from "../../shared/components.js";
 import { filterPicker, syncFilterPicker } from "../../shared/filter-picker.js";
+import { playMotion, revealPanel } from "../../shared/motion.js";
 import {
   chargingCommand, chargingVehicleType, chargingWaitReason, getChargingOverview
 } from "../../../modules/smart-charging/service.js";
@@ -25,6 +27,11 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 const dateInputFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit"
 });
+const percentInRange = (value, start, end) => Math.min(100, Math.max(0, (value - start) / (end - start) * 100));
+
+function sessionChangeKey({ point, request, allocation }) {
+  return escapeHtml([point.pointId, request.status, allocation.startTime, allocation.endTime].join("|"));
+}
 
 function dateKey(value) {
   const fields = Object.fromEntries(dateInputFormat.formatToParts(new Date(value)).map(part => [part.type, part.value]));
@@ -206,6 +213,7 @@ function timelineBar(row, scale, now, selectedId) {
   return `<button class="charging-bar charging-bar--${request.status.toLowerCase()}" type="button"
     style="--start:${start}%;--length:${width}%;--actual:${Math.max(0, actual)}%"
     data-allocation="${escapeHtml(allocation.allocationId)}" data-focus="allocation-${escapeHtml(allocation.allocationId)}"
+    data-update-key="bar-${escapeHtml(allocation.allocationId)}" data-update-value="${sessionChangeKey(row)}"
     aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}" aria-controls="charging-session"
     aria-pressed="${allocation.allocationId === selectedId}"><span>${escapeHtml(request.vehicleId)}</span></button>`;
 }
@@ -219,6 +227,7 @@ function historicalBar(session, scale, range, now) {
   const label = session.endedAt ? session.requestStatus ?? "Ended" : "Charging session";
   const title = `${session.vehicleId} · ${label} · Started ${time(started, range.start)}${session.endedAt ? ` · Ended ${time(ended, range.start)}` : ""} ICT`;
   return `<span class="charging-bar charging-bar--history" style="--start:${start}%;--length:${length}%"
+    data-update-key="history-${escapeHtml(session.sessionId)}" data-update-value="${escapeHtml(label)}"
     role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span>${escapeHtml(session.vehicleId)} · ${escapeHtml(label)}</span></span>`;
 }
 
@@ -253,7 +262,7 @@ function timeline(rows, now, selectedDate, today, selectedId, pointFilter) {
   const step = live ? slot : day / slotCount;
   const end = live ? Math.min(midnight + day, start + slotCount * slot) : midnight + day;
   const columns = Math.ceil((end - start) / step);
-  const scale = value => Math.min(100, Math.max(0, (new Date(value).getTime() - start) / (end - start) * 100));
+  const scale = value => percentInRange(new Date(value).getTime(), start, end);
   const divisions = "<span></span>".repeat(columns);
   const legend = live
     ? [["Charging", "charging"], ["Scheduled", "scheduled"], ["Suspended", "suspended"], ["Planned", "planned"], ["Completed / ended", "history"], ["Maintenance / Fault", "fault"]]
@@ -261,7 +270,7 @@ function timeline(rows, now, selectedDate, today, selectedId, pointFilter) {
   const groups = pointGroups.map(group => ({
     ...group, rows: rows.filter(row => chargingVehicleType(row.point) === group.type)
   }));
-  return `<section class="charging-panel" aria-labelledby="charging-timeline-heading">
+  return `<section class="charging-panel charging-timeline-panel" aria-labelledby="charging-timeline-heading">
     <div class="charging-panel-head">
       <div><h2 id="charging-timeline-heading">Point timeline</h2><p>${live ? "Live schedule" : "Session history"} · ICT</p></div>
       <ul class="charging-legend" aria-label="Timeline legend">
@@ -269,7 +278,8 @@ function timeline(rows, now, selectedDate, today, selectedId, pointFilter) {
       </ul>
     </div>
     <div class="charging-timeline-scroll" tabindex="0" role="region" aria-label="Charging point timeline" data-focus="timeline">
-      <div class="charging-timeline${live ? " is-live" : ""}" style="--now:${scale(now)}%;--slots:${columns}">
+      <div class="charging-timeline${live ? " is-live" : ""}" data-time="${nowMs}" data-range-start="${start}" data-range-end="${end}"
+        style="--now:${scale(now)}%;--slots:${columns}">
         <div class="charging-axis">
           <strong class="charging-lane-label">Charging point</strong>
           <div class="charging-axis-track">
@@ -319,9 +329,11 @@ function sessionList(rows, selectedId) {
       <h2 id="charging-session-list-heading">Assigned sessions</h2>
       <span class="charging-count">${sessions.length}</span>
     </div>
-    ${sessions.length ? `<ul class="charging-session-list">${sessions.map(({ point, request, allocation }) => {
+    ${sessions.length ? `<ul class="charging-session-list">${sessions.map(row => {
+      const { point, request, allocation } = row;
       const id = escapeHtml(allocation.allocationId);
       return `<li><button type="button" data-session-choice="${id}" data-focus="session-${id}"
+        data-update-key="session-${id}" data-update-value="${sessionChangeKey(row)}"
         aria-controls="charging-session" aria-pressed="${allocation.allocationId === selectedId}">
         <span><strong>${escapeHtml(request.vehicleName ?? request.vehicleId)}</strong><small>${escapeHtml(point.pointId)}</small></span>
         ${badge(request.status, statusTones[request.status])}
@@ -359,8 +371,8 @@ function sessionDetails(selected, rows, schedule, now) {
     <dl class="charging-session-facts">
       <div><dt>Charging point</dt><dd>${escapeHtml(point.pointId)}</dd></div>
       ${request.parkingReservationId ? `<div><dt>Parking ticket</dt><dd>${escapeHtml(request.parkingReservationId)} · ${escapeHtml(request.parkingStatus ?? "—")}</dd></div>` : ""}
-      <div><dt>Battery at request → target</dt><dd>${escapeHtml(request.currentBatteryPercent)}% → ${escapeHtml(request.targetBatteryPercent)}%</dd></div>
-      ${Number.isFinite(request.vehicleBatteryPercent) ? `<div><dt>Latest vehicle battery</dt><dd>${request.vehicleBatteryPercent}%</dd></div>` : ""}
+      <div><dt>Charge at request → target</dt><dd>${chargeIndicator(request.currentBatteryPercent)} → ${chargeIndicator(request.targetBatteryPercent)}</dd></div>
+      ${Number.isFinite(request.vehicleBatteryPercent) ? `<div><dt>Latest vehicle charge</dt><dd>${chargeIndicator(request.vehicleBatteryPercent)}</dd></div>` : ""}
       <div><dt>${timing[0]} (ICT)</dt><dd>${timing[1]}</dd></div>
       <div><dt>Planned end (ICT)</dt><dd>${end}</dd></div>
       ${Number.isFinite(request.estimatedDurationMinutes) ? `<div><dt>Estimated duration</dt><dd>${request.estimatedDurationMinutes} min</dd></div>` : ""}
@@ -373,15 +385,16 @@ function sessionDetails(selected, rows, schedule, now) {
 function waitlist(waiting, now) {
   return `<section class="charging-panel" aria-labelledby="charging-waitlist-heading">
     <div class="charging-panel-head">
-      <div><h2 id="charging-waitlist-heading">FCFS waitlist</h2><p>By submission time. Ties go to the lower battery.</p></div>
+      <div><h2 id="charging-waitlist-heading">FCFS waitlist</h2><p>By submission time. Ties go to the lower charge.</p></div>
       <span class="charging-count">${waiting.length} waiting</span>
     </div>
     ${waiting.length ? `<table class="charging-queue">
-      <thead><tr><th scope="col">Queue</th><th scope="col">Vehicle / request</th><th scope="col">Battery at request</th><th scope="col">Submitted</th><th scope="col">Requested window</th><th scope="col">Reason</th></tr></thead>
-      <tbody>${waiting.map(request => `<tr>
+      <thead><tr><th scope="col">Queue</th><th scope="col">Vehicle / request</th><th scope="col">Request → target charge</th><th scope="col">Submitted</th><th scope="col">Requested window</th><th scope="col">Reason</th></tr></thead>
+      <tbody>${waiting.map(request => `<tr data-update-key="queue-${escapeHtml(request.requestId)}"
+        data-update-value="${escapeHtml(`${request.queuePosition}|${chargingWaitReason(request)}`)}">
         <td data-label="Queue">#${request.queuePosition}</td>
         <td data-label="Vehicle"><strong>${escapeHtml(request.vehicleName ?? request.vehicleId)}</strong><small title="${escapeHtml(request.requestId)}">${chargingVehicleType(request) === "CAR" ? "Car" : "Motorcycle"} · ${escapeHtml(request.requestId)}</small></td>
-        <td data-label="Battery">${escapeHtml(request.currentBatteryPercent)}% → ${escapeHtml(request.targetBatteryPercent)}%</td>
+        <td data-label="Charge">${chargeIndicator(request.currentBatteryPercent)} → ${chargeIndicator(request.targetBatteryPercent)}</td>
         <td data-label="Submitted">${time(request.submittedAt, now)}</td>
         <td data-label="Requested">${time(request.requestedStart, now)} – ${time(request.requestedEnd, now)}</td>
         <td data-label="Reason">${badge(chargingWaitReason(request), chargingWaitReason(request) === "Future start" ? "info" : "warning")}</td>
@@ -400,11 +413,23 @@ export function mount(root, { store, api, query }) {
     feedback: null
   };
   let selected;
+  let previousScope;
+
+  function renderFeedback() {
+    const feedback = root.querySelector("[data-charging-feedback]");
+    if (!feedback) return;
+    feedback.hidden = !view.feedback;
+    feedback.textContent = view.feedback?.message ?? "";
+    feedback.classList.toggle("is-error", Boolean(view.feedback?.error));
+  }
 
   function render() {
     const focus = root.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     const timelineScroll = root.querySelector(".charging-timeline-scroll");
     const { scrollLeft = 0, scrollTop = 0 } = timelineScroll ?? {};
+    const previousTime = Number(timelineScroll?.querySelector(".is-live")?.dataset.time);
+    const recentRows = new Map([...root.querySelectorAll("[data-update-key]")]
+      .map(row => [row.dataset.updateKey, row.dataset.updateValue]));
     const previousMove = root.querySelector("#charging-move");
     const state = store.readSnapshot();
     const recent = requestActivity(state);
@@ -414,6 +439,7 @@ export function mount(root, { store, api, query }) {
     const title = '<header class="charging-heading"><h1>Charging Schedule</h1></header>';
     if (!overview.ok) {
       selected = null;
+      previousScope = null;
       const message = overview.code === "CHARGING_DATA_UNAVAILABLE" && !pointCount
         ? "No charging points are configured at this Hub." : overview.message;
       root.innerHTML = `<div class="charging-page">${title}${toolbar(state.hubs, view.hubId, pointCount)}<section class="charging-panel">
@@ -425,6 +451,7 @@ export function mount(root, { store, api, query }) {
       const today = dateKey(currentTime);
       const selectedDate = view.date ?? today;
       const live = selectedDate === today;
+      const scope = `${view.hubId}|${selectedDate}|${view.pointFilter}`;
       const rows = pointRows(overview.data, state.chargingSessions);
       const visibleRows = rows.filter(row => view.pointFilter === "all" || chargingVehicleType(row.point) === view.pointFilter);
       selected = visibleRows.find(row => row.allocation && row.allocation.allocationId === view.selectedId)
@@ -432,7 +459,7 @@ export function mount(root, { store, api, query }) {
       view.selectedId = selected?.allocation.allocationId ?? null;
       root.innerHTML = `<div class="charging-page">${title}
         ${toolbar(state.hubs, view.hubId, pointCount, { rows, date: selectedDate, today, pointFilter: view.pointFilter })}
-        ${view.feedback ? `<div class="charging-feedback ${view.feedback.error ? "is-error" : ""}" role="status">${escapeHtml(view.feedback.message)}</div>` : ""}
+        <div class="charging-feedback" data-charging-feedback role="status" hidden></div>
         ${metrics(rows, waiting, today, currentTime)}
         ${latestRequest(recent[0], state.hubs)}
         <div class="charging-workspace${live ? " charging-workspace--detail" : ""}">
@@ -445,7 +472,22 @@ export function mount(root, { store, api, query }) {
         ${waitlist(waiting, currentTime)}
         ${activity}
       </div>`;
+      renderFeedback();
       root.querySelector(".charging-timeline-scroll").scrollTo(scrollLeft, scrollTop);
+      if (scope === previousScope) {
+        const currentTimeline = root.querySelector(".charging-timeline.is-live");
+        if (currentTimeline && previousTime < Date.parse(currentTime)) {
+          const { rangeStart, rangeEnd } = currentTimeline.dataset;
+          const start = percentInRange(previousTime, Number(rangeStart), Number(rangeEnd));
+          playMotion(currentTimeline, [{ "--now": `${start}%` }, { "--now": currentTimeline.style.getPropertyValue("--now") }], 460);
+        }
+        for (const row of root.querySelectorAll("[data-update-key]")) {
+          if (recentRows.get(row.dataset.updateKey) !== row.dataset.updateValue) {
+            playMotion(row, [{ opacity: .55 }, { opacity: 1 }], 240);
+          }
+        }
+      }
+      previousScope = scope;
       const nextMove = root.querySelector("#charging-move");
       if (previousMove && nextMove && previousMove.form.dataset.allocationId === nextMove.form.dataset.allocationId
         && [...nextMove.options].some(option => option.value === previousMove.value)) {
@@ -496,9 +538,12 @@ export function mount(root, { store, api, query }) {
     const bar = event.target.closest("[data-allocation]");
     const choiceButton = event.target.closest("[data-session-choice]");
     if (bar || choiceButton) {
-      view.selectedId = bar?.dataset.allocation ?? choiceButton.dataset.sessionChoice;
+      const id = bar?.dataset.allocation ?? choiceButton.dataset.sessionChoice;
+      const changed = view.selectedId !== id;
+      view.selectedId = id;
       view.feedback = null;
       render();
+      if (changed) revealPanel(root.querySelector("#charging-session"));
       if (choiceButton) {
         const scroll = root.querySelector(".charging-timeline-scroll");
         const selectedBar = scroll.querySelector('.charging-bar[aria-pressed="true"]');
@@ -539,7 +584,8 @@ export function mount(root, { store, api, query }) {
       message: !result.ok ? result.message : needsReview ? result.data.message
         : `${request.vehicleId} · ${result.data.status}`
     };
-    render();
+    button.disabled = false;
+    renderFeedback();
   }
 
   async function onSubmit(event) {
@@ -547,12 +593,14 @@ export function mount(root, { store, api, query }) {
     if (!form || !selected) return;
     event.preventDefault();
     const pointId = new FormData(form).get("point");
-    form.querySelector("button").disabled = true;
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
     const result = await chargingCommand(api, store, "charging.adjust", {
       allocationId: selected.allocation.allocationId, pointId, expectedVersion: Number(form.dataset.version)
     });
     view.feedback = { error: !result.ok, message: result.ok ? `Allocation moved to ${pointId}.` : result.message };
-    render();
+    submit.disabled = false;
+    renderFeedback();
   }
 
   render();

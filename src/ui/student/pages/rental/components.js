@@ -1,4 +1,5 @@
 import { badge, pageHeader } from "../../../shared/components.js";
+import { chargeIndicator } from "../../../shared/charge-indicator.js";
 import { e } from "../../../shared/records.js";
 import { vehiclePhoto } from "../../../shared/vehicle-photo.js";
 
@@ -56,8 +57,8 @@ export function vehicleStatus(vehicle, hubs) {
 }
 
 export function facts(items) {
-  return `<dl class="rental-facts">${items.map(([label, value]) =>
-    `<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join("")}</dl>`;
+  return `<dl class="rental-facts">${items.map(([label, value, format = e]) =>
+    `<div><dt>${e(label)}</dt><dd>${format(value)}</dd></div>`).join("")}</dl>`;
 }
 
 export function vehicleRow(vehicle, hubs, filters) {
@@ -65,12 +66,12 @@ export function vehicleRow(vehicle, hubs, filters) {
     ${vehiclePhoto(vehicle, "rental-row-photo")}
     <div class="rental-vehicle-identity">
       <h3>${e(vehicle.name)}</h3>
+      <p class="rental-pickup">${e(hubName(hubs, vehicle.currentHubId))}</p>
       <p class="records-meta">${e(vehicleType(vehicle.vehicleType))} · ${e(vehicle.vehicleId)}</p>
-      <p>${e(hubName(hubs, vehicle.currentHubId))}</p>
     </div>
     <div class="rental-vehicle-status">
       ${vehicleStatus(vehicle, hubs)}
-      <p><strong>${e(vehicle.batteryLevel)}%</strong> battery</p>
+      <p>${chargeIndicator(vehicle.batteryLevel)}</p>
     </div>
     ${link("View vehicle", rentalUrl("vehicles", vehicle.vehicleId, filters))}
   </li>`;

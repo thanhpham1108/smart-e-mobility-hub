@@ -13,6 +13,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   text-align: left;
+  transition: background-color var(--motion-ui) var(--ease-out), border-color var(--motion-ui) var(--ease-out);
 }
 .filter-picker__trigger::after {
   content: "";
@@ -22,19 +23,22 @@
   border: solid var(--color-muted);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
+  transition: transform var(--motion-ui) var(--ease-out);
 }
 .filter-picker__trigger[aria-expanded="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); }
 .filter-picker__trigger:hover:not(:disabled) { border-color: var(--color-primary); }
 .filter-picker__trigger[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(225deg); }
 .filter-picker__label { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .filter-picker__label svg { width: 17px; height: 17px; flex: 0 0 17px; color: var(--color-primary-dark); }
-.filter-picker .filter-picker__label > span { font-size: 0.875rem; font-weight: 550; overflow-wrap: anywhere; }
-.filter-picker__trigger .filter-picker__label > span {
+.filter-picker__text { font-size: 0.875rem; font-weight: 550; overflow-wrap: anywhere; }
+.filter-picker__label .charge-indicator { font-size: 0.8125rem; }
+.filter-picker__trigger .filter-picker__text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .filter-picker__options {
+  --menu-offset-y: -5px;
   position: absolute;
   z-index: 5;
   inset-block-start: calc(100% + 6px);
@@ -47,9 +51,14 @@
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-surface);
-  box-shadow: 0 8px 22px #0f172a14;
+  box-shadow: var(--shadow-float);
 }
-.filter-picker__options.opens-up { inset-block: auto calc(100% + 6px); }
+.filter-picker__options.opens-up { --menu-offset-y: 5px; inset-block: auto calc(100% + 6px); }
+.filter-picker__options:not([hidden]) { animation: filter-menu-in var(--motion-ui) var(--ease-out); }
+@keyframes filter-menu-in {
+  from { opacity: .6; transform: translateY(var(--menu-offset-y)); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .filter-picker__group-label {
   position: sticky;
   z-index: 1;
@@ -79,6 +88,7 @@
   background: transparent;
   color: var(--color-text);
   text-align: left;
+  transition: background-color var(--motion-press) var(--ease-out);
 }
 .filter-picker__options button:is(:hover, :focus) { background: var(--color-bg); }
 .filter-picker__options button[aria-selected="true"] { background: var(--color-primary-soft); color: var(--color-primary-dark); }

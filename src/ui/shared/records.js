@@ -32,7 +32,7 @@ export function list(rows, render, fallback) {
   return rows.length ? `<div class="records-list">${rows.map(render).join("")}</div>` : `<p class="records-meta">${e(fallback)}</p>`;
 }
 
-export function mountRecords(root, { store, api, viewer }, renderContent, handlers = {}) {
+export function mountRecords(root, { store, api, viewer }, renderContent, handlers = {}, afterRender) {
   let active = true;
   let busy = false;
   let deferred = false;
@@ -46,8 +46,14 @@ export function mountRecords(root, { store, api, viewer }, renderContent, handle
       return;
     }
     deferred = false;
+    const focusedTab = root.contains(document.activeElement) && document.activeElement.closest(".tab-rail button");
     renderWithHubMap(root, `<div class="records-page">${renderContent(store.readSnapshot(), viewer, memory)}
       <p class="records-message" role="status">${e(message)}</p></div>`);
+    if (focusedTab) {
+      [...root.querySelectorAll(".tab-rail button")].find(button => button.dataset.input === focusedTab.dataset.input)
+        ?.focus({ preventScroll: true });
+    }
+    afterRender?.();
   }
   async function execute(operation, input, source) {
     if (busy) return;

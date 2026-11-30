@@ -8,24 +8,34 @@
 
 :root {
   --font-ui: Geist, system-ui, sans-serif;
-  --page-title-size: clamp(24px, 3vw, 32px);
+  --page-title-size: clamp(26px, 3.3vw, 40px);
   font-family: var(--font-ui);
   color: var(--color-text);
   background: var(--color-bg);
-  --color-primary: #059669;
-  --color-primary-dark: #047857;
-  --color-primary-soft: #ecfdf5;
+  --color-primary: #16815b;
+  --color-primary-dark: #086044;
+  --color-primary-hover: #064c36;
+  --color-primary-soft: #e0f3e7;
+  --color-forest: #10392c;
+  --color-mint: #9be7bb;
   --color-charging: #06b6d4;
   --color-info: #0284c7;
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
-  --color-bg: #f8fafc;
+  --color-bg: #f0f7f2;
+  --color-frame: #e8f2eb;
+  --color-surface-muted: #f6faf7;
   --color-surface: #fff;
-  --color-text: #0f172a;
-  --color-muted: #59677c;
-  --color-border: #e2e8f0;
-  --color-control-border: #d2dae3;
-  --radius-card: 16px;
-  --radius-control: 9px;
-  --shadow-card: 0 1px 2px #0f172a08;
+  --color-text: #102a22;
+  --color-muted: #4d6159;
+  --color-border: #d9e6dd;
+  --color-control-border: #b9cec1;
+  --radius-card: 18px;
+  --radius-control: 10px;
+  --shadow-card: 0 1px 2px #102a2207;
+  --shadow-float: 0 12px 28px #102a221f;
+  --motion-press: 120ms;
+  --motion-ui: 180ms;
+  --motion-panel: 240ms;
+  --ease-out: cubic-bezier(.2, .75, .25, 1);
 }

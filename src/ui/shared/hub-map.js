@@ -1,6 +1,7 @@
 import { hasCoordinates } from "../../modules/hub-identity/hub-service.js";
 import { escapeHtml } from "./components.js";
 import { googleDirections, mountRouteGuide } from "./hub-route.js";
+import { playMotion, reducedMotion } from "./motion.js";
 
 const mapSlots = new WeakMap();
 const mapStyle = "https://tiles.openfreemap.org/styles/liberty";
@@ -76,19 +77,23 @@ async function mountMap(slot, state) {
     map.addControl(new NavigationControl({ showCompass: false }));
     if (points.length > 1) {
       const bounds = points.reduce((bounds, point) => bounds.extend(point.coordinates), new LngLatBounds());
-      const fitHubs = () => map.fitBounds(bounds, { padding: 34, maxZoom: 16, duration: 0 });
+      const fitHubs = duration => map.fitBounds(bounds, { padding: 34, maxZoom: 16, duration, linear: true });
       if (!travelMode) {
         const overview = slot.querySelector(".hub-street-map__overview");
-        overview.addEventListener("click", fitHubs);
+        overview.addEventListener("click", () => fitHubs(reducedMotion() ? 0 : 480));
         overview.hidden = false;
       }
-      fitHubs();
+      fitHubs(0);
     }
     state.markers = points.map(({ id, name, coordinates }) => {
       const element = document.createElement(selectable ? "button" : "span");
       element.className = "hub-street-map__marker";
       element.title = name;
       element.setAttribute("aria-label", name);
+      const ring = document.createElement("span");
+      ring.className = "hub-street-map__pulse";
+      ring.setAttribute("aria-hidden", "true");
+      element.append(ring);
       if (selectable) {
         element.type = "button";
         element.addEventListener("click", () => {
@@ -97,7 +102,7 @@ async function mountMap(slot, state) {
         });
       }
       new Marker({ element }).setLngLat(coordinates).addTo(map);
-      return { id, element, coordinates };
+      return { id, element, coordinates, ring };
     });
     syncSelection(slot, state);
     map.once("load", () => {
@@ -116,12 +121,17 @@ async function mountMap(slot, state) {
 
 function syncSelection(slot, state) {
   const selectedId = slot.dataset.selectedHub;
-  for (const { id, element, coordinates } of state.markers ?? []) {
+  for (const { id, element, coordinates, ring } of state.markers ?? []) {
     const selected = id === selectedId;
     element.classList.toggle("is-selected", selected);
     if (element.tagName === "BUTTON") element.setAttribute("aria-pressed", String(selected));
     if (selected && state.selectedId && state.selectedId !== selectedId) {
-      state.map.jumpTo({ center: coordinates, zoom: Math.max(state.map.getZoom(), 15) });
+      const view = { center: coordinates, zoom: Math.max(state.map.getZoom(), 15) };
+      if (reducedMotion()) state.map.jumpTo(view);
+      else {
+        state.map.easeTo({ ...view, duration: 480 });
+        playMotion(ring, [{ opacity: .95, transform: "scale(1)" }, { opacity: 0, transform: "scale(2.6)" }], 480);
+      }
     }
   }
   state.selectedId = selectedId;

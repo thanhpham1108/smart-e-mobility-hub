@@ -1,6 +1,8 @@
 import { findAlternativeHubs, findHubs, getHubStatus, hasCoordinates } from "../../../modules/hub-identity/hub-service.js";
 import { badge, pageHeader } from "../../shared/components.js";
+import { chargeIndicator } from "../../shared/charge-indicator.js";
 import { filterPicker } from "../../shared/filter-picker.js";
+import { revealPanel } from "../../shared/motion.js";
 import { button, e, input, mountRecords, timeLabel } from "../../shared/records.js";
 import { hubMapView } from "../../shared/hub-map.js";
 
@@ -45,7 +47,7 @@ function hubRow(hub, selectedId) {
     data-input="${e(JSON.stringify({ hubId: hub.id }))}" data-hub-map-select="${e(hub.id)}"
     aria-controls="hub-details" aria-pressed="${hub.id === selectedId}">
     <span class="hub-result-name"><strong>${e(hub.name)}</strong><span>${e(hub.area)}${hub.distance !== null ? " · " + hub.distance.toFixed(1) + " km" : ""}</span></span>
-    <span class="hub-result-meta">${badge(hub.freshness, fresh ? "positive" : "warning")}
+    <span class="hub-result-meta"><span class="status-dot${fresh ? "" : " status-dot--warning"}">${e(hub.freshness)}</span>
       <small>${e(hub.status)}</small></span>
   </button></li>`;
 }
@@ -89,11 +91,11 @@ function hubDetails(hub) {
     ${!live || hub.status !== "Operational" || !(hub.vehiclesFree || hub.parkingFree || hub.chargingFree)
       ? `<div class="hub-actions">${button("Find alternative Hubs", "hub.alternatives", { hubId: hub.id })}</div>` : ""}
     <section class="hub-batteries">
-      <h3>Reported vehicle battery levels</h3>
+      <h3>Reported vehicle charge</h3>
       ${batteries.length ? `<ul>${batteries.map(vehicle => `<li><span>${e(vehicle.name)}
         ${vehicleLabels[vehicle.vehicleType] ? `<small>${e(vehicleLabels[vehicle.vehicleType])}</small>` : ""}</span>
-        <strong>${vehicle.batteryLevel == null ? "—" : e(vehicle.batteryLevel) + "%"}</strong></li>`).join("")}</ul>`
-        : '<p class="records-meta">No battery readings for available shared vehicles at this Hub.</p>'}
+        ${chargeIndicator(vehicle.batteryLevel)}</li>`).join("")}</ul>`
+        : '<p class="records-meta">No charge readings for available shared vehicles at this Hub.</p>'}
     </section>
   </aside>`;
 }
@@ -123,14 +125,12 @@ export function mount(root, context) {
     return `${pageHeader("Student Portal", "Find a Mobility Hub", "Search campus Hubs and check their status before you travel.")}
       ${filterForm(hubs, memory)}
       <div class="hub-workspace" data-hub-map-scope>
-        <div class="hub-results">
+        ${map ? `<section class="card hub-map-card"><header><h2>Hub map</h2></header>${map}</section>` : ""}
           <section class="card hub-results-card" aria-labelledby="hub-results-heading">
-            <header><h2 id="hub-results-heading">${memory.alternativeFrom ? "Alternative Hubs" : "Matching Hubs"}</h2>${badge(String(matching.length), "info")}</header>
+            <header><h2 id="hub-results-heading">${memory.alternativeFrom ? "Alternative Hubs" : "Matching Hubs"}</h2>${badge(String(matching.length), "positive")}</header>
             ${matching.length ? `<ul>${matching.map(hub => hubRow(hub, selected?.id)).join("")}</ul>`
               : '<p class="hub-empty">No matching Hubs. Change the location, radius or services to try again.</p>'}
           </section>
-          ${map ? `<section class="card hub-map-card"><header><h2>Hub map</h2></header>${map}</section>` : ""}
-        </div>
         ${hubDetails(selected)}
       </div>`;
   }, {
@@ -168,10 +168,13 @@ export function mount(root, context) {
       return { ...saved, ok: refreshed, message: refreshed ? "Hub status refreshed." : "Unable to refresh Hub status." };
     },
     "hub.select"({ hubId }, { memory }) {
+      const changed = ![...root.querySelectorAll('[data-hub-map-select][aria-pressed="true"]')]
+        .some(choice => choice.dataset.hubMapSelect === hubId);
       memory.selectedId = hubId;
-      requestAnimationFrame(() => root.querySelector("#hub-detail-title")?.focus({
-        preventScroll: !matchMedia("(max-width: 52rem)").matches
-      }));
+      requestAnimationFrame(() => {
+        root.querySelector("#hub-detail-title")?.focus({ preventScroll: true });
+        if (changed) revealPanel(root.querySelector("#hub-details"));
+      });
       return saved;
     },
     "hub.alternatives"({ hubId }, { memory }) {

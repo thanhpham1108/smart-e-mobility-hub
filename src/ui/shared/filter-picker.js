@@ -1,4 +1,5 @@
 import { escapeHtml as e } from "./components.js";
+import { chargeIndicator } from "./charge-indicator.js";
 
 const icons = {
   filter: '<path d="M4 5h16l-6 7v5l-4 2v-7Z"/>',
@@ -15,19 +16,20 @@ const icons = {
   CAR: '<path d="m5 11 1.6-4.3A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.2L19 11m-14 0h14a2 2 0 0 1 2 2v4H3v-4a2 2 0 0 1 2-2Zm0 6v2m14-2v2M7 14h1m8 0h1"/>'
 };
 
-function choiceLabel(label, icon) {
+function choiceLabel(label, icon, details) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${icons[icon] ?? icons.grid}</svg>
-    <span>${e(label)}</span>`;
+    <span class="filter-picker__text">${e(label)}</span>
+    ${details ? chargeIndicator(details.charge) : ""}`;
 }
 
 export function filterPicker({ name, label, choices, groups = [{ choices }], value, icon = "filter",
   id = `filter-${name}`, focus, required = false, error = "" }) {
   const allChoices = groups.flatMap(group => group.choices);
   const selected = allChoices.find(([key]) => key === value) ?? allChoices[0];
-  const [, selectedLabel = "No options", selectedIcon = icon] = selected ?? [];
-  const nativeOption = choice => `<option value="${e(choice[0])}"${choice === selected ? " selected" : ""}>${e(choice[1])}</option>`;
+  const [, selectedLabel = "No options", selectedIcon = icon, selectedDetails] = selected ?? [];
+  const nativeOption = choice => `<option value="${e(choice[0])}"${choice === selected ? " selected" : ""}>${e(choice[1])}${Number.isFinite(choice[3]?.charge) ? ` · ${e(choice[3].charge)}%` : ""}</option>`;
   const menuOption = choice => `<button type="button" role="option" tabindex="-1" aria-selected="${choice === selected}">
-    <span class="filter-picker__label">${choiceLabel(choice[1], choice[2] ?? icon)}</span>
+    <span class="filter-picker__label">${choiceLabel(choice[1], choice[2] ?? icon, choice[3])}</span>
   </button>`;
   return `<div class="field filter-picker" data-records-input data-filter-icon="${e(icon)}">
     <label for="${e(id)}-trigger" id="${e(id)}-label">${e(label)}</label>
@@ -40,7 +42,7 @@ export function filterPicker({ name, label, choices, groups = [{ choices }], val
       aria-controls="${e(id)}-options" aria-expanded="false" aria-labelledby="${e(id)}-label ${e(id)}-value"
       ${focus ? `data-focus="${e(focus)}"` : ""}${allChoices.length ? "" : " disabled"}
       ${required ? `aria-describedby="${e(id)}-error"` : ""}${error ? ' aria-invalid="true"' : ""}>
-      <span class="filter-picker__label" id="${e(id)}-value">${choiceLabel(selectedLabel, selectedIcon)}</span>
+      <span class="filter-picker__label" id="${e(id)}-value">${choiceLabel(selectedLabel, selectedIcon, selectedDetails)}</span>
     </button>
     <div class="filter-picker__options" id="${e(id)}-options" role="listbox" aria-labelledby="${e(id)}-label"${required ? ' aria-required="true"' : ""} hidden>
       ${groups.map(group => group.label && group.choices.length

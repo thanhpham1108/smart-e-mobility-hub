@@ -1,4 +1,5 @@
 import { actionForm, button, e, input, panel, timeLabel } from "../../../shared/records.js";
+import { chargeIndicator } from "../../../shared/charge-indicator.js";
 import { facts, heading, hubName, link, missing, rentalUrl, statusBadge } from "./components.js";
 import { hubDirections } from "../../components/hub-directions.js";
 
@@ -16,7 +17,7 @@ export function reservation({ demoTime, hubs, reservations, trips, vehicles }, i
   return heading("Reservation & pickup", "Pick up your vehicle before the reservation expires.") + `
     <div class="rental-layout">
       <div class="rental-stack">
-        ${panel("Reservation hold time", `<div class="rental-hold">
+        ${panel("Reservation hold time", `<div class="rental-hold${confirmed ? " rental-hold--confirmed" : ""}" ${confirmed ? "data-route-reveal" : ""}>
           ${statusBadge(status)}
           ${confirmed ? `<p><strong>${remaining}</strong> remaining on the demo clock</p>
             <progress aria-label="Reservation hold remaining" max="900" value="${Math.min(900, seconds)}"></progress>` : ""}
@@ -24,7 +25,7 @@ export function reservation({ demoTime, hubs, reservations, trips, vehicles }, i
         </div>`)}
         ${panel("Reserved vehicle", facts([
           ["Vehicle", vehicle?.name ?? record.vehicleId], ["Vehicle ID", record.vehicleId],
-          ["Battery", vehicle ? vehicle.batteryLevel + "%" : "Unavailable"],
+          ["Charge", vehicle?.batteryLevel, chargeIndicator],
           ["Pickup Hub", trip || confirmed ? hubName(hubs, trip?.startHubId ?? vehicle?.currentHubId) : "—"],
           ["Parking slot", confirmed ? vehicle?.parkingSpaceId ?? "Unavailable" : "—"],
           ["Reservation code", record.reservationId]
