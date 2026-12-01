@@ -1,4 +1,5 @@
 import { actionForm, e, field, panel, timeLabel } from "../../../shared/records.js";
+import { chargeIndicator } from "../../../shared/charge-indicator.js";
 import { filterPicker } from "../../../shared/filter-picker.js";
 import { vehicleTravelMode } from "../../../shared/hub-route.js";
 import { facts, heading, hubName, link, missing, rentalUrl, statusBadge } from "./components.js";
@@ -38,7 +39,7 @@ export function trip({ demoTime, hubs, trips, vehicles }, id, memory) {
         ${panel(vehicle?.name ?? record.vehicleId, statusBadge(record.status) + facts([
           ["Vehicle ID", record.vehicleId], ["Pickup Hub", hubName(hubs, record.startHubId)],
           ["Pickup time", timeLabel(record.startTime)],
-          ...(active ? [["Battery remaining", vehicle ? vehicle.batteryLevel + "%" : "Unavailable"]]
+          ...(active ? [["Charge remaining", vehicle?.batteryLevel, chargeIndicator]]
             : [["Return Hub", hubName(hubs, record.endHubId)], ["Return time", timeLabel(record.endTime)],
                ["Parking slot", record.returnParkingSpaceId ?? "Unavailable"],
                ["Condition at return", record.returnCondition === "FAULTED" ? "Faulted" :

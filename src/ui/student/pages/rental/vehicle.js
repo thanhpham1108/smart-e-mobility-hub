@@ -1,4 +1,5 @@
 import { actionForm, e, panel, timeLabel } from "../../../shared/records.js";
+import { chargeIndicator } from "../../../shared/charge-indicator.js";
 import { vehiclePhoto, vehiclePhotoCredits } from "../../../shared/vehicle-photo.js";
 import { findAlternativeHubs } from "../../../../modules/hub-identity/hub-service.js";
 import { bookable, facts, heading, hubName, link, missing, rentalUrl, vehicleStatus, vehicleType } from "./components.js";
@@ -24,7 +25,7 @@ export function vehicleDetails({ hubs, vehicles }, id, memory) {
       ${panel("Vehicle details", vehiclePhoto(vehicle, "rental-detail-photo", { describe: true, eager: true })
         + vehicleStatus(vehicle, hubs) + facts([
         ["Vehicle ID", vehicle.vehicleId], ["Type", vehicleType(vehicle.vehicleType)],
-        ["Battery", vehicle.batteryLevel + "%"], ["Pickup Hub", hubName(hubs, vehicle.currentHubId)],
+        ["Charge", vehicle.batteryLevel, chargeIndicator], ["Pickup Hub", hubName(hubs, vehicle.currentHubId)],
         ["Parking slot", vehicle.parkingSpaceId ?? "Unavailable"],
         ["Condition", vehicle.condition === "OPERATIONAL" ? "Operational" : "Faulted"],
         ["Last updated", timeLabel(vehicle.lastUpdated)]

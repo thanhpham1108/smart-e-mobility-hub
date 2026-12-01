@@ -21,7 +21,7 @@ export function catalog({ hubs, vehicles }, id, { filters = {} }) {
       choices: [["", "All Hubs"], ...hubs.map(hub => [hub.id, hub.name])] })}
     ${filterPicker({ name: "vehicleType", label: "Vehicle type", value: filters.vehicleType, icon: "grid",
       choices: [["", "All types"], ...["ELECTRIC_BICYCLE", "ELECTRIC_MOTORCYCLE", "CAR"].map(type => [type, vehicleType(type), type])] })}
-    ${input("minBattery", "Minimum battery (%)", `type="number" min="0" max="100" value="${e(filters.minBattery ?? 0)}"`)}
+    ${input("minBattery", "Minimum charge (%)", `type="number" min="0" max="100" value="${e(filters.minBattery ?? 0)}"`)}
     <div class="rental-filter-actions">
       <button type="submit" class="button button--primary">Search</button>
       ${button("Clear filters", "rental.clearFilters")}
@@ -53,7 +53,7 @@ export function catalog({ hubs, vehicles }, id, { filters = {} }) {
         ${panel("Filter vehicles", filter)}
         <h2 class="rental-results" id="rental-results">${matches.length} ${matches.length === 1 ? "vehicle" : "vehicles"} found</h2>
         ${matches.length ? `<ul class="rental-vehicles" aria-labelledby="rental-results">${matches.map(vehicle => vehicleRow(vehicle, hubs, filters)).join("")}</ul>`
-          : panel("No matching vehicles", "<p>Try another Hub, type, or battery level.</p>")}
+          : panel("No matching vehicles", "<p>Try another Hub, type, or minimum charge.</p>")}
         ${matches.some(vehicle => vehicle.photoKey) ? vehiclePhotoCredits() : ""}
         ${!matches.some(vehicle => bookable(vehicle, hubs)) && alternatives.length ? panel("Try another Hub", alternativeLinks) : ""}
       </div>

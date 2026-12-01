@@ -1,4 +1,5 @@
 import { pageHeader, statCard } from "../../shared/components.js";
+import { chargeIndicator } from "../../shared/charge-indicator.js";
 import { filterPicker } from "../../shared/filter-picker.js";
 import { vehiclePhoto, vehiclePhotoCredits } from "../../shared/vehicle-photo.js";
 import { e, status, empty, panel, act, note, history, mountFleetView } from "../fleet-components.js";
@@ -6,8 +7,9 @@ import { isTransferOpen, outstanding, vehicleEligible } from "../../../modules/f
 export { mountIncidents } from "./incidents.js";
 
 function vehicleIdentity(vehicle, id, detail) {
+  const annotation = detail ? e(detail) : chargeIndicator(vehicle?.batteryLevel);
   return `<span class="fi-vehicle-identity">${vehiclePhoto(vehicle, "fi-vehicle-photo")}
-    <span><strong>${e(vehicle?.name ?? id)}</strong><small>${e(id)} · ${e(detail)}</small></span></span>`;
+    <span><strong>${e(vehicle?.name ?? id)}</strong><small>${e(id)} · ${annotation}</small></span></span>`;
 }
 
 export function mountFleet(root, context) {
@@ -29,7 +31,7 @@ export function mountFleet(root, context) {
           <input type="hidden" name="sourceHubId" value="${e(ui.source)}">
           ${filterPicker({ name: "destinationHubId", label: "Destination Hub", value: "hcmut", icon: "pin",
             choices: sources.filter(([id]) => id !== ui.source) })}
-          <fieldset><legend>Select vehicles</legend>${candidates.length ? candidates.map(v => `<label class="fi-check fi-vehicle-choice"><input type="checkbox" name="vehicleIds" value="${e(v.vehicleId)}">${vehicleIdentity(v, v.vehicleId, v.batteryLevel + "% battery")}${status(v.condition)}</label>`).join("") : empty("No eligible vehicles", "Choose another source Hub or resolve existing commitments.")}</fieldset>
+          <fieldset><legend>Select vehicles</legend>${candidates.length ? candidates.map(v => `<label class="fi-check fi-vehicle-choice"><input type="checkbox" name="vehicleIds" value="${e(v.vehicleId)}">${vehicleIdentity(v, v.vehicleId)}${status(v.condition)}</label>`).join("") : empty("No eligible vehicles", "Choose another source Hub or resolve existing commitments.")}</fieldset>
           <button class="button button--primary" ${candidates.length ? "" : "disabled"}>Review feasibility</button>
         </form>
         ${ui.review ? `<div class="fi-review"><strong>${ui.review.feasible ? "Ready for confirmation" : "Transfer needs attention"}</strong><p>${e(hubName(ui.draft.sourceHubId))} → ${e(hubName(ui.draft.destinationHubId))}</p><p>${ui.review.vehicleCount} selected · ${ui.review.availableCapacity} spaces available</p><p>${ui.draft.vehicleIds.map(e).join(", ")}</p>${ui.review.reasons.map(r => `<p>${e(r)}</p>`).join("")}<small>This reviewed selection is committed on confirmation. Destination capacity is not reserved.</small>${ui.review.feasible ? act("Confirm reviewed transfer", "create", "", true) : ""}</div>` : ""}

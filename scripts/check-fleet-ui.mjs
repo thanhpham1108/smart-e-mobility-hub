@@ -65,7 +65,7 @@ try {
   await action("Confirm selected arrivals", "Selected arrivals confirmed.");
   await shot("06-transfer-completed");
   await go("network", "Network Overview");
-  await page.getByLabel("Observed battery (%)").fill("71");
+  await page.getByLabel("Observed charge (%)").fill("71");
   await action("Send observation", "Vehicle observation accepted.");
   await action("Replay same event", "Duplicate event acknowledged.");
   await shot("07-telemetry-replay");
